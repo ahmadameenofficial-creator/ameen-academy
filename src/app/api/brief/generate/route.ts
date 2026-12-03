@@ -61,6 +61,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "وصلنا لحد التوليد النهارده. جرّب بكرة أو اختار تمرين سريع." }, { status: 429 });
     if (error instanceof FreshBriefError) {
       console.error("[brief-generation]", { phase, kind: error.kind, ...(error.status ? { status: error.status } : {}) });
+      if (error.kind === "provider_busy") {
+        return NextResponse.json(
+          { error: "خدمة الـAI مشغولة دلوقتي. جرّب بعد شوية أو اختار تمرين سريع." },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+      }
     } else {
       const code = typeof error === "object" && error !== null && "code" in error &&
         typeof error.code === "string" && /^P[0-9]{4}$/.test(error.code) ? error.code : undefined;
