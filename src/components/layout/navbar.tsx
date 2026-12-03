@@ -79,20 +79,18 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Desktop actions */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <NotificationBell />
-          <AuthButtons />
+          <div className="hidden md:block"><AuthButtons /></div>
+          <button
+            className="rounded-lg p-2 text-foreground transition-colors hover:bg-muted md:hidden"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="القائمة"
+            aria-expanded={isOpen}
+          >
+            {isOpen ? <IconX className="size-5" /> : <IconMenu2 className="size-5" />}
+          </button>
         </div>
-
-        {/* Mobile menu button */}
-        <button
-          className="rounded-lg p-2 text-foreground transition-colors hover:bg-muted md:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="القائمة"
-        >
-          {isOpen ? <IconX className="size-5" /> : <IconMenu2 className="size-5" />}
-        </button>
       </div>
 
       {/* Mobile menu — animated */}

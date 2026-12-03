@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useSession } from "next-auth/react";
 import { apiClient, apiPut, API } from "@/lib/api";
 
-interface Notification {
+export interface NotificationItem {
   id: string;
   type: string;
   title: string;
@@ -14,43 +15,78 @@ interface Notification {
 }
 
 interface NotificationsData {
-  notifications: Notification[];
+  notifications: NotificationItem[];
   unreadCount: number;
 }
 
-export function useNotifications(interval = 30000) {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+const EMPTY: NotificationsData = { notifications: [], unreadCount: 0 };
+
+export function useNotifications(interval = 30_000) {
+  const { data, status } = useSession();
+  const userId = status === "authenticated" ? data.user?.id : undefined;
+  const [result, setResult] = useState<{ userId: string; data: NotificationsData }>();
+  const [failure, setFailure] = useState<{ userId: string; kind: "load" | "mark" }>();
+  const [loadingFor, setLoadingFor] = useState<string>();
+  const owner = useRef(userId);
+  owner.current = userId;
+  const request = useRef(0);
+  const marking = useRef<string | undefined>(undefined);
 
   const fetchNotifications = useCallback(async () => {
+    if (!userId || marking.current === userId) return;
+    const generation = ++request.current;
     try {
-      const data = await apiClient<NotificationsData>(API.notifications.list);
-      setNotifications(data.notifications);
-      setUnreadCount(data.unreadCount);
+      const next = await apiClient<NotificationsData>(API.notifications.list, { cache: "no-store" });
+      if (owner.current !== userId || generation !== request.current) return;
+      setResult({ userId, data: next });
+      setFailure((previous) => previous?.kind === "load" ? undefined : previous);
     } catch {
-      // صمت متعمّد: ده polling في الخلفية كل 30 ثانية — مش هنزعج المستخدم
-      // بإشعار خطأ كل مرة النت يقطع. الـ poll الجاي هيصلّح نفسه.
+      if (owner.current === userId && generation === request.current) setFailure({ userId, kind: "load" });
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    fetchNotifications();
-    const id = setInterval(fetchNotifications, interval);
-    return () => clearInterval(id);
-  }, [fetchNotifications, interval]);
+    if (!userId) return;
+    const refreshIfVisible = () => { if (!document.hidden) void fetchNotifications(); };
+    void fetchNotifications();
+    const id = setInterval(refreshIfVisible, interval);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      ++request.current;
+      clearInterval(id);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [fetchNotifications, interval, userId]);
 
   const markAllRead = useCallback(async () => {
-    setLoading(true);
+    if (!userId || marking.current === userId) return;
+    marking.current = userId;
+    ++request.current; // A delayed poll must not restore the old unread count.
+    setLoadingFor(userId);
+    setFailure(undefined);
     try {
       await apiPut(API.notifications.markRead, {});
-      setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      if (owner.current === userId) {
+        setResult((previous) => previous?.userId === userId ? ({
+          userId, data: { unreadCount: 0, notifications: previous.data.notifications.map((item) => ({ ...item, isRead: true })) },
+        }) : previous);
+      }
     } catch {
-      // فشل تعليم الكل كمقروء — بنرجّع الحالة زي ما هي بصمت (مش حرجة)
+      if (owner.current === userId) setFailure({ userId, kind: "mark" });
+    } finally {
+      if (marking.current === userId) marking.current = undefined;
+      if (owner.current === userId) {
+        setLoadingFor(undefined);
+        void fetchNotifications();
+      }
     }
-    setLoading(false);
-  }, []);
+  }, [userId, fetchNotifications]);
 
-  return { notifications, unreadCount, loading, markAllRead, refetch: fetchNotifications };
+  const current = userId && result?.userId === userId ? result.data : EMPTY;
+  const error = userId && failure?.userId === userId
+    ? failure.kind === "mark" ? "معرفناش نعلّم الإشعارات كمقروءة." : "معرفناش نحمّل الإشعارات."
+    : null;
+  return { ...current, loading: !!userId && loadingFor === userId, error, markAllRead, refetch: fetchNotifications };
 }

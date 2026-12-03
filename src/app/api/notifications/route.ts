@@ -13,7 +13,7 @@ export async function GET() {
       notificationsDb.countUnreadNotifications(session.user.id),
     ]);
 
-    return NextResponse.json({ notifications, unreadCount });
+    return NextResponse.json({ notifications, unreadCount }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return handleApiError(error);
   }
