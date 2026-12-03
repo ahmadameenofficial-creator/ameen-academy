@@ -4,6 +4,7 @@ import { getPosts } from "@/lib/services/community.service";
 import { auth } from "@/auth";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/community" },
   title: "المجتمع",
   description: "مجتمع أكاديمية أمين — شارك وتعلّم مع باقي الطلاب",
 };

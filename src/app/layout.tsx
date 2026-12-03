@@ -63,12 +63,6 @@ export const metadata: Metadata = {
   creator: "أكاديمية أمين",
   publisher: "أكاديمية أمين",
   metadataBase: new URL(SITE_CONFIG.url),
-  alternates: {
-    canonical: "/",
-    languages: {
-      "ar-EG": "/",
-    },
-  },
   openGraph: {
     type: "website",
     locale: "ar_EG",

@@ -47,21 +47,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!post) return { title: "مقال مش موجود" };
 
+  const articlePath = `/blog/${encodeURIComponent(slug)}`;
+  const image = absoluteArticleImage(post.thumbnail);
   return {
     title: post.title,
     description: post.excerpt || post.title,
-    alternates: { canonical: `/blog/${slug}` },
+    alternates: { canonical: articlePath },
     keywords: post.tags,
     openGraph: {
       type: "article",
       title: post.title,
       description: post.excerpt || post.title,
-      url: `/blog/${slug}`,
+      url: articlePath,
       siteName: "أكاديمية أمين",
       locale: "ar_EG",
-      images: post.thumbnail
-        ? [{ url: post.thumbnail, width: 1200, height: 630, alt: post.title }]
-        : undefined,
+      images: image ? [{ url: image, alt: post.title }] : undefined,
       authors: [post.author.name],
       publishedTime: post.publishedAt?.toISOString(),
       modifiedTime: post.updatedAt?.toISOString(),
@@ -72,9 +72,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: "summary_large_image",
       title: post.title,
       description: post.excerpt || post.title,
-      images: post.thumbnail ? [post.thumbnail] : undefined,
+      images: image ? [image] : undefined,
     },
   };
+}
+
+function absoluteArticleImage(thumbnail: string | null): string | undefined {
+  if (!thumbnail?.trim()) return undefined;
+  try {
+    const url = new URL(thumbnail, SITE_CONFIG.url);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function ArticleSchema({
@@ -93,12 +103,15 @@ function ArticleSchema({
   };
   slug: string;
 }) {
+  const url = new URL(`/blog/${encodeURIComponent(slug)}`, SITE_CONFIG.url).href;
+  const image = absoluteArticleImage(post.thumbnail);
   const data = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
     description: post.excerpt || post.title,
-    url: `${SITE_CONFIG.url}/blog/${slug}`,
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     author: { "@type": "Person", name: post.author.name },
@@ -111,15 +124,13 @@ function ArticleSchema({
     inLanguage: "ar",
     wordCount: post.content.split(/\s+/).length,
     timeRequired: `PT${post.readingTime}M`,
-    ...(post.thumbnail && {
-      image: { "@type": "ImageObject", url: post.thumbnail },
-    }),
+    ...(image ? { image: { "@type": "ImageObject", url: image } } : {}),
   };
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
 }
@@ -248,10 +259,13 @@ export default async function BlogPostPage({ params }: Props) {
 
   if (!post) notFound();
 
-  await prisma.blogPost.update({
-    where: { id: post.id },
-    data: { viewsCount: { increment: 1 } },
-  });
+  // Prisma's @updatedAt changes even for a view counter write.
+  // Keep dateModified and sitemap lastmod tied to editorial changes only.
+  await prisma.$executeRaw`
+    UPDATE "BlogPost"
+    SET "viewsCount" = "viewsCount" + 1
+    WHERE id = ${post.id}
+  `;
 
   const relatedPosts = await prisma.blogPost.findMany({
     where: {
