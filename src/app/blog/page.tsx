@@ -72,7 +72,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
             {posts.map((post, index) => (
               <article key={post.id} className="h-full overflow-hidden rounded-3xl border border-border bg-card">
                 <Link href={"/blog/" + encodeURIComponent(post.slug)} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-brand-500" prefetch={false}>
-                  <div className="relative aspect-[4/3] overflow-hidden bg-brand-50">
+                  <div className="relative aspect-[3/2] overflow-hidden bg-brand-50">
                     {post.thumbnail ? (
                       <Image
                         src={post.thumbnail}

@@ -371,8 +371,8 @@ export default async function BlogPostPage({ params }: Props) {
               <Image
                 src={post.thumbnail}
                 alt={post.title}
-                width={800}
-                height={450}
+                width={900}
+                height={600}
                 className="w-full object-cover"
                 priority
               />
@@ -437,7 +437,7 @@ export default async function BlogPostPage({ params }: Props) {
               {relatedPosts.map((related) => (
                 <Link key={related.slug} href={`/blog/${related.slug}`} className="group">
                   <div className="rounded-xl border border-border overflow-hidden hover:shadow-md hover:border-brand-200 transition-all duration-300">
-                    <div className="aspect-[16/9] bg-muted overflow-hidden">
+                    <div className="aspect-[3/2] bg-muted overflow-hidden">
                       {related.thumbnail ? (
                         <Image
                           src={related.thumbnail}
