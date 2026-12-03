@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 
 const USER_SELECT = { id: true, name: true, image: true, role: true } as const;
 
-export function findPosts(where: { isDeleted: boolean; courseId?: string }, page: number, limit: number) {
+export function findPosts(where: { id?: string; isDeleted: boolean; courseId?: string | null }, page: number, limit: number) {
   return prisma.post.findMany({
     where,
     include: {
@@ -35,7 +35,7 @@ export function findPosts(where: { isDeleted: boolean; courseId?: string }, page
   });
 }
 
-export function countPosts(where: { isDeleted: boolean; courseId?: string }) {
+export function countPosts(where: { id?: string; isDeleted: boolean; courseId?: string | null }) {
   return prisma.post.count({ where });
 }
 

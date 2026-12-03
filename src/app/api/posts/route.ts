@@ -6,6 +6,7 @@ import { postSchema } from "@/lib/validations/post";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { handleApiError, UnauthorizedError, RateLimitError, ValidationError } from "@/lib/errors";
 import { broadcastNewPost } from "@/lib/notifications";
+import { notifyMentions } from "@/lib/mentions";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -41,6 +42,13 @@ export async function POST(req: Request) {
       result.data.courseId,
       result.data.image
     );
+
+    if (post.courseId === null) {
+      await notifyMentions({
+        scope: "community", actorId: session.user.id, content: result.data.content,
+        mentionIds: result.data.mentions, href: "/community?post=" + post.id + "#post-" + post.id,
+      }).catch(() => []);
+    }
 
     // فحص سريع للسبام (استعلام واحد) ثم جدولة الإرسال بعد الرد — لو فشل ميوقعش البوست
     await broadcastNewPost(

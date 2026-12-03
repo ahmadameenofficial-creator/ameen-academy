@@ -3,11 +3,13 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyNewComment, notifyCommentReply, settleNotifications } from "@/lib/notifications";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { mentionIdsSchema, notifyMentions } from "@/lib/mentions";
 import { z } from "zod";
 
 const commentSchema = z.object({
   content: z.string().min(1, "التعليق فاضي").max(1000, "التعليق طويل أوي"),
   parentId: z.string().optional(), // للرد على كومنت
+  mentions: mentionIdsSchema,
 });
 
 interface RouteContext {
@@ -62,7 +64,7 @@ export async function POST(req: Request, context: RouteContext) {
     }
 
     const [post, parent] = await Promise.all([
-      prisma.post.findFirst({ where: { id: postId, isDeleted: false }, select: { userId: true } }),
+      prisma.post.findFirst({ where: { id: postId, isDeleted: false }, select: { userId: true, courseId: true } }),
       result.data.parentId
         ? prisma.comment.findFirst({ where: { id: result.data.parentId, postId, isDeleted: false }, select: { userId: true } })
         : null,
@@ -97,10 +99,18 @@ export async function POST(req: Request, context: RouteContext) {
     const writes: Promise<unknown>[] = [];
     const sender = session.user.name || "شخص";
     const senderId = session.user.id;
-    if (parent && parent.userId !== senderId) {
+    const mentioned = new Set<string>();
+    if (post.courseId === null && result.data.mentions?.length) {
+      // Persist explicit mentions first so ordinary alerts cannot duplicate them.
+      await settleNotifications(notifyMentions({
+        scope: "community", actorId: senderId, content: result.data.content,
+        mentionIds: result.data.mentions, href: "/community?post=" + postId + "#post-" + postId,
+      }).then(delivered => delivered.forEach(notice => mentioned.add(notice.userId))));
+    }
+    if (parent && parent.userId !== senderId && !mentioned.has(parent.userId)) {
       writes.push(notifyCommentReply(parent.userId, sender, result.data.content));
     }
-    if (post.userId !== senderId && parent?.userId !== post.userId) {
+    if (post.userId !== senderId && parent?.userId !== post.userId && !mentioned.has(post.userId)) {
       writes.push(notifyNewComment(post.userId, sender, result.data.content));
     }
     await settleNotifications(...writes);
