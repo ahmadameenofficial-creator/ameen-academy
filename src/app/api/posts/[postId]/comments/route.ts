@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyNewComment, notifyCommentReply } from "@/lib/notifications";
+import { notifyNewComment, notifyCommentReply, settleNotifications } from "@/lib/notifications";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { z } from "zod";
 
@@ -61,6 +61,15 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: result.error.errors[0].message }, { status: 400 });
     }
 
+    const [post, parent] = await Promise.all([
+      prisma.post.findFirst({ where: { id: postId, isDeleted: false }, select: { userId: true } }),
+      result.data.parentId
+        ? prisma.comment.findFirst({ where: { id: result.data.parentId, postId, isDeleted: false }, select: { userId: true } })
+        : null,
+    ]);
+    if (!post) return NextResponse.json({ error: "المنشور مش موجود" }, { status: 404 });
+    if (result.data.parentId && !parent) return NextResponse.json({ error: "التعليق مش موجود" }, { status: 404 });
+
     const [comment] = await prisma.$transaction([
       prisma.comment.create({
         data: {
@@ -85,22 +94,16 @@ export async function POST(req: Request, context: RouteContext) {
       }),
     ]);
 
-    // إشعار لصاحب البوست — بمعاينة من نص التعليق
-    const post = await prisma.post.findUnique({ where: { id: postId }, select: { userId: true } });
-    if (post && post.userId !== session.user.id) {
-      notifyNewComment(post.userId, session.user.name || "شخص", result.data.content);
+    const writes: Promise<unknown>[] = [];
+    const sender = session.user.name || "شخص";
+    const senderId = session.user.id;
+    if (parent && parent.userId !== senderId) {
+      writes.push(notifyCommentReply(parent.userId, sender, result.data.content));
     }
-
-    // إشعار لصاحب الكومنت الأصلي (لو رد)
-    if (result.data.parentId) {
-      const parentComment = await prisma.comment.findUnique({
-        where: { id: result.data.parentId },
-        select: { userId: true },
-      });
-      if (parentComment && parentComment.userId !== session.user.id) {
-        notifyCommentReply(parentComment.userId, session.user.name || "شخص", result.data.content);
-      }
+    if (post.userId !== senderId && parent?.userId !== post.userId) {
+      writes.push(notifyNewComment(post.userId, sender, result.data.content));
     }
+    await settleNotifications(...writes);
 
     return NextResponse.json(comment, { status: 201 });
   } catch {

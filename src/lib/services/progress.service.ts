@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { progressDb, enrollmentsDb, certificatesDb } from "@/lib/db";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, settleNotifications } from "@/lib/notifications";
 import { NotFoundError, ForbiddenError } from "@/lib/errors";
 
 export async function trackProgress(
@@ -45,12 +45,12 @@ async function checkCourseCompletion(userId: string, courseId: string) {
       }),
     ]);
 
-    createNotification({
+    await settleNotifications(createNotification({
       userId,
       type: "CERTIFICATE",
       title: "مبروك! حصلت على شهادة",
       message: `خلصت كورس "${course?.title}" — شهادتك جاهزة للتحميل`,
       link: `/api/certificates/${certificateCode}`,
-    }).catch(() => {});
+    }));
   }
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized } from "@/lib/admin-api";
-import { notifyPaymentApproved } from "@/lib/notifications";
+import { notifyPaymentApproved, settleNotifications } from "@/lib/notifications";
 import { sendPaymentConfirmationEmail } from "@/lib/email";
 import { referralService } from "@/lib/services";
 import { auditLog } from "@/lib/audit";
@@ -62,7 +62,7 @@ export async function PUT(req: Request, context: RouteContext) {
         })
         .catch(() => {});
 
-      await notifyPaymentApproved(payment.userId, payment.course.title);
+      await settleNotifications(notifyPaymentApproved(payment.userId, payment.course.title));
 
       sendPaymentConfirmationEmail(
         payment.user.email,

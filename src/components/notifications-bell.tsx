@@ -14,13 +14,15 @@ import { useNotifications } from "@/hooks/use-notifications";
 import { getTimeAgo } from "@/lib/format";
 
 export function NotificationsBell() {
-  const { notifications, unreadCount, loading, markAllRead } = useNotifications();
+  const { notifications, unreadCount, loading, error, markAllRead, refetch } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <div className="relative">
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => { setIsOpen(!isOpen); if (!isOpen) void refetch(); }}
+        aria-label="الإشعارات"
+        aria-expanded={isOpen}
         className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
       >
         {unreadCount > 0 ? (
@@ -38,7 +40,7 @@ export function NotificationsBell() {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <Card className="absolute left-0 top-full mt-2 w-80 z-50 shadow-lg max-h-96 overflow-hidden">
+          <Card className="absolute left-0 top-full mt-2 w-[calc(100vw-2.5rem)] max-w-80 z-50 shadow-lg max-h-96 overflow-hidden">
             <div className="flex items-center justify-between p-3 border-b border-border">
               <span className="font-medium text-sm text-foreground">الإشعارات</span>
               <div className="flex items-center gap-1">
@@ -48,6 +50,7 @@ export function NotificationsBell() {
                     size="icon"
                     className="h-7 w-7"
                     onClick={markAllRead}
+                    aria-label="علّم كل الإشعارات كمقروءة"
                     disabled={loading}
                   >
                     {loading ? (
@@ -62,6 +65,7 @@ export function NotificationsBell() {
                   size="icon"
                   className="h-7 w-7"
                   onClick={() => setIsOpen(false)}
+                  aria-label="اقفل الإشعارات"
                 >
                   <IconX className="h-3.5 w-3.5" />
                 </Button>
@@ -69,7 +73,8 @@ export function NotificationsBell() {
             </div>
 
             <div className="overflow-y-auto max-h-72">
-              {notifications.length === 0 ? (
+              {error && <p role="status" className="px-4 pt-3 text-sm text-muted-foreground">{error} <button type="button" className="underline" onClick={() => refetch()}>حدّث القائمة</button></p>}
+              {notifications.length === 0 && !error ? (
                 <div className="p-6 text-center text-sm text-muted-foreground">
                   مفيش إشعارات
                 </div>
@@ -82,6 +87,7 @@ export function NotificationsBell() {
                       !n.isRead ? "bg-brand-50/50" : ""
                     }`}
                     onClick={() => setIsOpen(false)}
+                  aria-label="اقفل الإشعارات"
                   >
                     <p className="font-medium text-foreground">{n.title}</p>
                     {n.message && (

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { messagesDb } from "@/lib/db";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, settleNotifications } from "@/lib/notifications";
 
 // GET — جيب كل محادثاتي
 export async function GET() {
@@ -60,13 +60,13 @@ export async function POST(req: Request) {
     const message = await messagesDb.sendMessage(conversation.id, session.user.id, content.trim(), image);
 
     // إشعار للمستلم
-    createNotification({
+    await settleNotifications(createNotification({
       userId: recipientId,
       type: "MESSAGE",
       title: "رسالة جديدة",
       message: `${session.user.name || "شخص"}: ${content.slice(0, 60)}${content.length > 60 ? "..." : ""}`,
       link: "/community/messages",
-    }).catch(() => {}); // مبتوقفش لو الإشعار فشل
+    }));
 
     return NextResponse.json({ conversationId: conversation.id, message }, { status: 201 });
   } catch {

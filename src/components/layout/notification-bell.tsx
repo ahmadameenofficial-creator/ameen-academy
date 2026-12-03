@@ -5,47 +5,14 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconBell, IconCheck } from "@tabler/icons-react";
-import { apiClient, API } from "@/lib/api";
+import { useNotifications, type NotificationItem as Notification } from "@/hooks/use-notifications";
 import { getTimeAgo } from "@/lib/format";
-
-interface Notification {
-  id: string;
-  title: string;
-  message: string | null;
-  link: string | null;
-  isRead: boolean;
-  createdAt: string;
-}
 
 export function NotificationBell() {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unread, setUnread] = useState(0);
+  const { notifications, unreadCount: unread, loading, error, markAllRead, refetch } = useNotifications();
   const ref = useRef<HTMLDivElement>(null);
-
-  // جلب الإشعارات
-  useEffect(() => {
-    if (!session?.user) return;
-
-    async function fetchNotifications() {
-      try {
-        const data = await apiClient<{
-          notifications: Notification[];
-          unreadCount: number;
-        }>(API.notifications.list);
-        setNotifications(data.notifications);
-        setUnread(data.unreadCount);
-      } catch {
-        // صامت — مش هنوقف الصفحة لو فشل
-      }
-    }
-
-    fetchNotifications();
-    // تحديث كل دقيقة
-    const interval = setInterval(fetchNotifications, 60_000);
-    return () => clearInterval(interval);
-  }, [session?.user]);
 
   // إغلاق الـ dropdown لما يضغط برا
   useEffect(() => {
@@ -58,17 +25,6 @@ export function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // تعليم الكل كمقروء
-  async function markAllRead() {
-    try {
-      await apiClient(API.notifications.markRead, { method: "PUT" });
-      setUnread(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    } catch {
-      // صامت
-    }
-  }
-
   if (!session?.user) return null;
 
   return (
@@ -76,10 +32,11 @@ export function NotificationBell() {
       <button
         onClick={() => {
           setOpen(!open);
-          if (!open && unread > 0) markAllRead();
+          if (!open) void refetch();
         }}
         className="relative flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label="الإشعارات"
+        aria-expanded={open}
       >
         <IconBell className="size-5" />
         {unread > 0 && (
@@ -108,6 +65,7 @@ export function NotificationBell() {
               {unread > 0 && (
                 <button
                   onClick={markAllRead}
+                  disabled={loading}
                   className="flex items-center gap-1 text-xs text-brand-600 hover:underline"
                 >
                   <IconCheck className="size-3" />
@@ -118,7 +76,8 @@ export function NotificationBell() {
 
             {/* قائمة الإشعارات */}
             <div className="max-h-80 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {error && <p role="status" className="px-4 pt-3 text-sm text-muted-foreground">{error} <button type="button" className="underline" onClick={() => refetch()}>حدّث القائمة</button></p>}
+              {notifications.length === 0 && !error ? (
                 <div className="px-4 py-8 text-center">
                   <IconBell className="size-8 text-muted-foreground/30 mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">مفيش إشعارات</p>
