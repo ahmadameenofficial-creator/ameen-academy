@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { IconSend, IconLoader2, IconPhoto, IconX } from "@tabler/icons-react";
+import { IconBrush, IconSend, IconLoader2, IconPhoto, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar } from "@/components/shared/avatar";
@@ -66,9 +66,12 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
 
   if (!isLoggedIn) {
     return (
-      <Card className="p-6 text-center">
-        <p className="text-muted-foreground mb-3">سجّل دخولك عشان تشارك في المجتمع</p>
-        <Button variant="gradient" asChild>
+      <Card className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border-border p-4 sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-600"><IconBrush aria-hidden="true" className="size-5" /></span>
+          <div><p className="text-sm font-bold text-foreground">شارك شغلك</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">سجّل دخولك عشان تنشر أو تعلّق.</p></div>
+        </div>
+        <Button variant="gradient" asChild className="min-h-11 rounded-full px-4">
           <Link href="/login">تسجيل الدخول</Link>
         </Button>
       </Card>
@@ -76,7 +79,7 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden rounded-[1.5rem] border-border">
       <div className="p-4">
         <div className="flex items-start gap-3">
           <Avatar name={userName} image={userImage} />
@@ -92,16 +95,17 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handlePost();
             }}
-            placeholder={`إيه اللي في بالك يا ${userName.split(" ")[0]}؟`}
+            aria-label="اكتب منشور"
+            placeholder="شارك تصميم أو اطلب رأي زمايلك…"
             rows={2}
-            className="flex-1 bg-muted/50 rounded-2xl px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 resize-none transition-colors border-0"
+            className="min-w-0 flex-1 bg-muted/50 rounded-2xl px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 resize-none transition-colors border-0"
             maxLength={2000}
           />
         </div>
 
         {/* معاينة الصورة قبل النشر */}
         {(image || uploading) && (
-          <div className="mt-3 mr-12 relative">
+          <div className="relative mt-3 sm:ms-12">
             {uploading ? (
               <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-6 justify-center text-sm text-muted-foreground">
                 <IconLoader2 className="h-4 w-4 animate-spin text-brand-500" />
@@ -114,7 +118,7 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
                   <img
                     src={image}
                     alt="معاينة الصورة"
-                    className="w-full max-h-72 object-cover rounded-xl border border-border"
+                    className="w-full max-h-72 bg-muted/50 object-contain rounded-xl border border-border"
                   />
                   <button
                     onClick={() => setImage(null)}
@@ -142,7 +146,7 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading || !!image}
-            className="flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:bg-brand-50 rounded-lg px-2.5 py-1.5 transition-colors disabled:opacity-40"
+            className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-500 hover:bg-brand-50 rounded-lg px-2.5 py-1.5 transition-colors disabled:opacity-40"
           >
             <IconPhoto className="h-5 w-5" />
             صورة
@@ -151,7 +155,7 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
             <span className="text-xs text-muted-foreground">{content.length}/2000</span>
           )}
         </div>
-        <Button size="sm" onClick={handlePost} disabled={!canPost}>
+        <Button size="sm" onClick={handlePost} disabled={!canPost} className="min-h-11 rounded-full px-4">
           {posting ? (
             <IconLoader2 className="h-4 w-4 animate-spin" />
           ) : (

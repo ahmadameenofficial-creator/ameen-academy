@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // البوستات بتتحمل server-side عشان مفيش loading spinner
 export default async function CommunityPage() {
   const session = await auth();
-  const { posts } = await getPosts({
+  const { posts, pages } = await getPosts({
     page: 1,
     limit: 20,
     userId: session?.user?.id,
@@ -21,5 +21,5 @@ export default async function CommunityPage() {
   // تحويل Date لـ string عشان يتوافق مع الـ client component types
   const serialized = JSON.parse(JSON.stringify(posts));
 
-  return <CommunityFeed initialPosts={serialized} />;
+  return <CommunityFeed initialPosts={serialized} initialPages={pages} />;
 }

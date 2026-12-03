@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   IconMessageCircle,
@@ -14,10 +14,11 @@ import {
   IconX,
   IconCheck,
   IconCornerDownLeft,
-  IconMoodSmile,
+  IconHeart,
+  IconChevronDown,
+  IconArrowsMaximize,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/shared/avatar";
 import { useToast } from "@/components/ui/toast";
@@ -37,6 +38,7 @@ interface PostCardProps {
   onDelete: () => void;
   onEdit: (content: string) => void;
   isLoggedIn: boolean;
+  priorityImage?: boolean;
 }
 
 export function PostCard({
@@ -48,8 +50,10 @@ export function PostCard({
   onDelete,
   onEdit,
   isLoggedIn,
+  priorityImage = false,
 }: PostCardProps) {
   const [showComments, setShowComments] = useState(false);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -67,10 +71,6 @@ export function PostCard({
   const [commentCount, setCommentCount] = useState(post._count.comments);
   const [loadingAll, setLoadingAll] = useState(false);
   const [loadedAll, setLoadedAll] = useState(false);
-
-  // ضغطة مطوّلة على الموبايل بتفتح منتقي التفاعلات (زي فيسبوك)
-  const longPressFired = useRef(false);
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isOwner = currentUserId === post.user.id;
   const isAdmin = currentUserRole === "ADMIN";
@@ -94,28 +94,6 @@ export function PostCard({
     } catch {
       error("معرفناش نسجّل التفاعل، جرّب تاني");
     }
-  }
-
-  function startLongPress() {
-    longPressFired.current = false;
-    pressTimer.current = setTimeout(() => {
-      longPressFired.current = true;
-      setShowReactions(true);
-    }, 350);
-  }
-
-  function cancelLongPress() {
-    if (pressTimer.current) clearTimeout(pressTimer.current);
-  }
-
-  function handleReactionTap() {
-    // لو الضغطة المطوّلة فتحت المنتقي، الضغطة العادية متعملش لايك فوقها
-    if (longPressFired.current) {
-      longPressFired.current = false;
-      return;
-    }
-    if (!isLoggedIn) return;
-    handleReaction(myReaction || "like");
   }
 
   async function loadAllComments() {
@@ -202,24 +180,29 @@ export function PostCard({
     ? REACTION_TYPES.find((r) => r.type === myReaction)?.emoji
     : null;
 
+  const canExpandCaption = post.content.length > 260 || post.content.split("\n").length > 4;
+  const hasImage = !!post.image;
+
   return (
-    <Card className="overflow-hidden">
+    <article className="min-w-0 overflow-hidden rounded-[1.5rem] border border-border bg-card text-card-foreground shadow-sm">
       {/* Post Header */}
-      <div className="px-4 pt-4 pb-2">
-        <div className="flex items-start justify-between">
-          <Link href={`/community/user/${post.user.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <Avatar name={post.user.name} image={post.user.image} />
-            <div>
+      <div className="px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2">
+          <Link href={`/community/user/${post.user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+            <span className="shrink-0 rounded-full ring-2 ring-brand-500/40 ring-offset-2 ring-offset-card">
+              <Avatar name={post.user.name} image={post.user.image} />
+            </span>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-sm text-foreground">{post.user.name}</span>
+                <span className="truncate text-sm font-bold text-foreground">{post.user.name}</span>
                 {post.user.role === "ADMIN" && (
                   <Badge variant="solid" className="text-[10px] px-1.5 py-0">
                     <IconShield className="h-2.5 w-2.5" /> أدمن
                   </Badge>
                 )}
-                {post.isPinned && <IconPinned className="h-3.5 w-3.5 text-brand-500" />}
+                {post.isPinned && <span aria-label="منشور مثبّت" role="img"><IconPinned aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-500" /></span>}
               </div>
-              <span className="text-xs text-muted-foreground">{timeAgo}</span>
+              <time dateTime={post.createdAt} suppressHydrationWarning className="text-xs text-muted-foreground">{timeAgo}</time>
             </div>
           </Link>
 
@@ -227,7 +210,8 @@ export function PostCard({
             <div className="relative">
               <button
                 onClick={() => setShowMenu(!showMenu)}
-                className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground"
+                className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+                aria-expanded={showMenu}
                 aria-label="خيارات المنشور"
               >
                 <IconDots className="h-5 w-5" />
@@ -258,111 +242,133 @@ export function PostCard({
         </div>
       </div>
 
-      {/* Post Content */}
-      <div className="px-4 pb-3">
-        {editing ? (
-          <div className="space-y-2">
-            <textarea
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 resize-y"
-              rows={3}
-              maxLength={2000}
-              autoFocus
-            />
-            <div className="flex items-center gap-2 justify-end">
-              <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setEditContent(post.content); }}>
-                <IconX className="h-4 w-4" /> إلغاء
-              </Button>
-              <Button size="sm" onClick={handleSaveEdit}>
-                <IconCheck className="h-4 w-4" /> حفظ
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {post.content && (
-              <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">
-                {post.content}
-              </p>
-            )}
-            {post.image && (
-              <a
-                href={post.image}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block mt-3"
-                aria-label="افتح الصورة بالحجم الكامل"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={post.image}
-                  alt={post.content ? `صورة منشور ${post.user.name}` : `صورة من ${post.user.name}`}
-                  loading="lazy"
-                  className="w-full max-h-[480px] object-cover rounded-xl border border-border"
-                />
-              </a>
-            )}
-          </>
-        )}
-      </div>
+      {post.image && (
+        <a
+          href={post.image}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative block aspect-[4/5] max-h-[40rem] overflow-hidden border-y border-border bg-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 sm:aspect-square"
+          aria-label="افتح الصورة بالحجم الكامل في تبويب جديد"
+        >
+          {/* Uploads may come from existing storage hosts; keep the original pixel framing. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={post.image}
+            alt={`صورة من منشور ${post.user.name}`}
+            loading={priorityImage ? "eager" : "lazy"}
+            decoding="async"
+            className="h-full w-full object-contain"
+          />
+          <span aria-hidden="true" className="absolute bottom-3 end-3 grid size-8 place-items-center rounded-full bg-black/70 text-white sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+            <IconArrowsMaximize className="size-4" />
+          </span>
+        </a>
+      )}
 
-      {/* Reactions Count */}
-      {(reactionsSummary.total > 0 || commentCount > 0) && (
-        <div className="flex items-center justify-between px-4 py-1.5 text-xs text-muted-foreground">
-          <ReactionsSummaryDisplay summary={reactionsSummary} />
-          {commentCount > 0 && (
-            <button onClick={() => setShowComments(!showComments)} className="hover:underline">
-              {commentCount} تعليق
-            </button>
+      {(editing || (!!post.content && !hasImage)) && (
+        <div className="px-4 py-3 sm:px-5">
+          {editing ? (
+            <div className="space-y-2">
+              <textarea
+                aria-label="عدّل نص المنشور"
+                value={editContent}
+                onChange={(event) => setEditContent(event.target.value)}
+                className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                rows={3}
+                maxLength={2000}
+                autoFocus
+              />
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setEditContent(post.content); }}>
+                  <IconX aria-hidden="true" className="size-4" /> إلغاء
+                </Button>
+                <Button size="sm" onClick={handleSaveEdit}>
+                  <IconCheck aria-hidden="true" className="size-4" /> حفظ
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p dir="auto" className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">{post.content}</p>
           )}
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="flex items-center border-t border-border mx-4">
-        <div className="relative flex-1">
-          <button
-            onClick={handleReactionTap}
-            onMouseEnter={() => isLoggedIn && setShowReactions(true)}
-            onMouseLeave={() => setShowReactions(false)}
-            onTouchStart={() => isLoggedIn && startLongPress()}
-            onTouchEnd={cancelLongPress}
-            onTouchMove={cancelLongPress}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-colors select-none ${
-              myReaction ? "text-brand-600" : "text-muted-foreground hover:bg-muted/50"
-            }`}
-          >
-            {currentReactionEmoji ? (
-              <span className="text-lg leading-none">{currentReactionEmoji}</span>
+      <div className="space-y-1 px-4 pb-3 pt-1 sm:px-5">
+        <div className="flex items-center gap-1">
+          <div className="relative flex items-center" onKeyDown={(event) => { if (event.key === "Escape") setShowReactions(false); }}>
+            {isLoggedIn ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleReaction(myReaction || "like")}
+                  aria-label={myReaction ? "إزالة التفاعل" : "أعجبني"}
+                  aria-pressed={!!myReaction}
+                  className="grid size-11 place-items-center rounded-full text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+                >
+                  {currentReactionEmoji ? <span aria-hidden="true" className="text-xl leading-none">{currentReactionEmoji}</span> : <IconHeart aria-hidden="true" className="size-[23px]" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReactions((visible) => !visible)}
+                  aria-label="اختار تفاعل مختلف"
+                  aria-expanded={showReactions}
+                  className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+                >
+                  <IconChevronDown aria-hidden="true" className="size-4" />
+                </button>
+              </>
             ) : (
-              <IconMoodSmile className="h-5 w-5" />
+              <Link href="/login" aria-label="سجّل دخولك عشان تتفاعل" className="grid size-11 place-items-center rounded-full text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                <IconHeart aria-hidden="true" className="size-[23px]" />
+              </Link>
             )}
-            <span>{myReaction ? REACTION_TYPES.find((r) => r.type === myReaction)?.label : "تفاعل"}</span>
+            {isLoggedIn && showReactions && <ReactionPicker onReact={handleReaction} onClose={() => setShowReactions(false)} />}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowComments((visible) => !visible)}
+            aria-expanded={showComments}
+            aria-controls={`comments-${post.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            <IconMessageCircle aria-hidden="true" className="size-[23px]" />
+            <span>تعليق</span>
           </button>
-          {showReactions && (
-            <div
-              onMouseEnter={() => setShowReactions(true)}
-              onMouseLeave={() => setShowReactions(false)}
-            >
-              <ReactionPicker onReact={handleReaction} onClose={() => setShowReactions(false)} />
-            </div>
-          )}
         </div>
-        <div className="w-px h-6 bg-border" />
-        <button
-          onClick={() => setShowComments(!showComments)}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
-        >
-          <IconMessageCircle className="h-5 w-5" />
-          <span>تعليق</span>
-        </button>
+
+        {reactionsSummary.total > 0 && (
+          <div aria-live="polite" aria-label={`${reactionsSummary.total} تفاعل`}>
+            <ReactionsSummaryDisplay summary={reactionsSummary} />
+          </div>
+        )}
+        {hasImage && !editing && post.content && (
+          <div className="mt-1 min-w-0">
+            <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+              {canExpandCaption && !captionExpanded ? `${post.content.split("\n").slice(0, 4).join("\n").slice(0, 260).trimEnd()}…` : post.content}
+            </p>
+            {canExpandCaption && (
+              <button type="button" aria-expanded={captionExpanded} onClick={() => setCaptionExpanded((expanded) => !expanded)} className="min-h-8 rounded px-1 text-sm font-semibold text-brand-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                {captionExpanded ? "عرض أقل" : "اقرأ باقي المنشور"}
+              </button>
+            )}
+          </div>
+        )}
+        {commentCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowComments((visible) => !visible)}
+            aria-expanded={showComments}
+            aria-controls={`comments-${post.id}`}
+            className="block min-h-8 rounded px-1 text-sm text-muted-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            {showComments ? "اخفي التعليقات" : `عرض التعليقات (${commentCount.toLocaleString("ar-EG")})`}
+          </button>
+        )}
       </div>
 
       {/* Comments Section */}
       {showComments && (
-        <div className="border-t border-border bg-muted/20">
+        <div id={`comments-${post.id}`} className="border-t border-border bg-muted/20">
           {(comments.length > 0 || hasMoreComments) && (
             <div className="px-4 py-2 space-y-3">
               {comments.map((comment) => (
@@ -395,7 +401,7 @@ export function PostCard({
                 <div className="flex items-center gap-2 text-xs text-brand-600 bg-brand-50 rounded-lg px-3 py-1.5">
                   <IconCornerDownLeft className="h-3.5 w-3.5" />
                   <span>رد على {replyTo.name}</span>
-                  <button onClick={() => setReplyTo(null)} className="mr-auto hover:text-destructive">
+                  <button onClick={() => setReplyTo(null)} aria-label="إلغاء الرد" className="mr-auto hover:text-destructive">
                     <IconX className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -407,11 +413,13 @@ export function PostCard({
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder={replyTo ? `رد على ${replyTo.name}...` : "اكتب تعليق..."}
-                    className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
+                    aria-label="اكتب تعليق"
+                    className="min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleComment()}
                     maxLength={1000}
                   />
                   <button
+                    aria-label="إرسال التعليق"
                     onClick={handleComment}
                     disabled={commenting || !newComment.trim()}
                     className="p-1.5 rounded-full text-brand-500 hover:bg-brand-50 disabled:opacity-40 transition-colors"
@@ -424,6 +432,6 @@ export function PostCard({
           )}
         </div>
       )}
-    </Card>
+    </article>
   );
 }
