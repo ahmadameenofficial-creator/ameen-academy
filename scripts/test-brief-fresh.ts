@@ -107,5 +107,5 @@ test("Gemini request and safe failure classification", async (t) => {
   await assert.rejects(generateFreshBrief(opts), isFailure("provider_timeout"));
   assert.equal(attempts.length, 1, "timeout is not retried");
   reply = ok;
-  await assert.rejects(generateFreshBrief({ ...opts, recent: [fixture.title] }), isFailure("duplicate"));
+  await assert.rejects(generateFreshBrief({ ...opts, recentBriefs: [{ title: fixture.title, goal: fixture.details.goal, scenario: fixture.scenario }] }), isFailure("duplicate"));
 });

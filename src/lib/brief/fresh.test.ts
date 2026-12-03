@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateFreshBrief, parseFreshBrief } from "./fresh";
+import { FreshBriefError, generateFreshBrief, parseFreshBrief } from "./fresh";
 
 const input = { type: "SOCIAL_POST", level: "PRO", category: "أغذية", market: "مصر" } as const;
 const object = {
@@ -31,7 +31,8 @@ test("keeps generated data, applies requested metadata, and rejects repeated ide
   assert.equal(b.source, "AI");
   assert.equal(b.businessCategory, input.category);
   assert.equal(b.details.campaign?.posts.length, 4);
-  assert.throws(() => parseFreshBrief(raw, { ...input, recent: [object.clientBusiness] }), /duplicate/);
+  assert.equal(parseFreshBrief(raw, { ...input, recent: [object.clientBusiness] }).title, object.title);
+  assert.throws(() => parseFreshBrief(raw, { ...input, recent: [object.title, object.clientBusiness, object.details.goal] }), /duplicate/);
   const dup = structuredClone(object);
   dup.details.campaign.posts[1] = dup.details.campaign.posts[0];
   assert.throws(() => parseFreshBrief(JSON.stringify(dup), input), /campaign/);
@@ -54,10 +55,77 @@ test("uses structured provider output with no template fallback, including on pr
     };
     assert.equal((await generateFreshBrief(input)).title, object.title);
     globalThis.fetch = async () => new Response("", { status: 429 });
-    await assert.rejects(generateFreshBrief(input), /429/);
+    await assert.rejects(generateFreshBrief(input), e => e instanceof FreshBriefError && e.kind === "provider_http" && e.status === 429);
   } finally {
     globalThis.fetch = original;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = oldKey;
   }
+});
+
+const recentBriefs = [{ title: object.title, goal: object.details.goal, scenario: object.scenario }];
+const distinct = {
+  ...object,
+  title: "رحلة طلب أول وجبة لطالب مغترب",
+  scenario: "أنا ببيع وجبات جاهزة في نفس المطبخ. عملاء السكن الطلابي بيشوفوا الصور بس مش بياخدوا بالهم من مسببات الحساسية. محتاج بوستات تخلي الاختيار واضح وآمن قبل الدفع.",
+  audience: "طلاب سكن الجامعة اللي بيطلبوا لأول مرة",
+  details: { ...object.details, goal: "تقليل الأسئلة عن مسببات الحساسية قبل الدفع" },
+};
+
+test("a repeated sector or a repeated generic title/goal alone is not a duplicated project", () => {
+  assert.equal(parseFreshBrief(JSON.stringify(distinct), { ...input, recentBriefs }).title, distinct.title);
+  const sameTitle = { ...distinct, title: object.title };
+  assert.equal(parseFreshBrief(JSON.stringify(sameTitle), { ...input, recentBriefs }).scenario, distinct.scenario);
+  const sameGoal = { ...distinct, details: { ...distinct.details, goal: object.details.goal } };
+  assert.equal(parseFreshBrief(JSON.stringify(sameGoal), { ...input, recentBriefs }).scenario, distinct.scenario);
+  const differentContext = { ...sameGoal, title: object.title };
+  assert.equal(parseFreshBrief(JSON.stringify(differentContext), { ...input, recentBriefs }).scenario, distinct.scenario);
+});
+
+test("rejects an exact copy, renamed copy, and near rerelease in the same context", () => {
+  for (const brief of [
+    object,
+    { ...object, title: "فكرة تانية خالص" },
+    { ...object, scenario: object.scenario.replaceAll("ناس", "عملاء"), details: { ...object.details, goal: object.details.goal.replace("طلبات", "حجوزات") } },
+  ]) {
+    assert.throws(() => parseFreshBrief(JSON.stringify(brief), { ...input, recentBriefs }), /duplicate/);
+  }
+});
+
+test("retries a duplicate once with a new direction and no raw history, or returns explicit repeat", async (t) => {
+  const original = globalThis.fetch, oldKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "mock-credential";
+  t.after(() => {
+    globalThis.fetch = original;
+    if (oldKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = oldKey;
+  });
+  const calls: RequestInit[] = [];
+  let responses = [object, distinct];
+  globalThis.fetch = async (_url, init) => {
+    calls.push(init!);
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(responses.shift()) }] } }] });
+  };
+  assert.equal((await generateFreshBrief({ ...input, recentBriefs })).title, distinct.title);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].signal, calls[1].signal);
+  const payloads = calls.map(call => JSON.parse(String(call.body)));
+  assert.notEqual(payloads[0].systemInstruction.parts[0].text, payloads[1].systemInstruction.parts[0].text);
+  for (const call of calls) {
+    assert.doesNotMatch(String(call.body), /اشتراك غدا للفرق الصغيرة|زيادة طلبات تجارب|recentBriefs/);
+  }
+
+  calls.length = 0;
+  responses = [object, object];
+  await assert.rejects(generateFreshBrief({ ...input, recentBriefs }), /duplicate/);
+  assert.equal(calls.length, 2);
+
+  calls.length = 0;
+  globalThis.fetch = async (_url, init) => {
+    calls.push(init!);
+    if (calls.length === 2) return new Response("", { status: 503 });
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(object) }] } }] });
+  };
+  await assert.rejects(generateFreshBrief({ ...input, recentBriefs }), /provider_busy/);
+  assert.equal(calls.length, 2, "the novelty retry and 503 share a total ceiling");
 });

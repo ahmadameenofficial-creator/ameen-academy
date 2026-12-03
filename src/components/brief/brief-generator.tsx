@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BRIEF_TYPES, BRIEF_LEVELS } from "@/lib/brief/constants";
 import { BriefDisplay } from "./brief-display";
 import type { GeneratedBrief } from "@/lib/brief/engine";
+import type { RecentBriefFingerprint } from "@/lib/brief/fresh";
 import type { BriefType, BriefLevel } from "@prisma/client";
 
 export function BriefGenerator() {
@@ -18,7 +19,7 @@ export function BriefGenerator() {
   const [level, setLevel] = useState<BriefLevel>("BEGINNER");
   const [category, setCategory] = useState("");
   const [market, setMarket] = useState("");
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recentBriefs, setRecentBriefs] = useState<RecentBriefFingerprint[]>([]);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [brief, setBrief] = useState<GeneratedBrief | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export function BriefGenerator() {
       const res = await fetch("/api/brief/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, level, useAI, ...(useAI ? { category: category.trim() || undefined, market: market || undefined, recent } : {}) }),
+        body: JSON.stringify({ type, level, useAI, ...(useAI ? { category: category.trim() || undefined, market: market || undefined, recentBriefs } : {}) }),
       });
       if (!res.ok) {
         if (res.status === 401) setNeedsLogin(true);
@@ -44,7 +45,9 @@ export function BriefGenerator() {
       const result: GeneratedBrief = data.brief;
       setBrief(result);
       if (result.source === "AI") {
-        setRecent(old => [result.title, result.clientBusiness, result.details.goal, ...old].slice(0, 9));
+        setRecentBriefs(old => [{
+          title: result.title, goal: result.details.goal, scenario: result.scenario,
+        }, ...old].slice(0, 3));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "حصل خطأ، جرّب تاني");
