@@ -19,6 +19,7 @@ import { FadeIn, StaggerContainer, StaggerItem, FloatOnHover } from "./_componen
 import { FloatingOrbs, PulseDot } from "./_components/floating-orbs";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/free" },
   title: "الكورس المجاني | من صفر لأول شغلانة تصميم — خريطة طريق 2026",
   description:
     "4 محاضرات مجانية هتفهّمك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة، وإزاي تمشي على خريطة طريق واضحة توصلك لأول شغلانة وفلوس حقيقية. زكاة علم — مجاني للأبد.",

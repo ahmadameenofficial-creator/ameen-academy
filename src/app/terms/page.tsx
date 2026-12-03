@@ -4,6 +4,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { IconArrowRight } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "الشروط والأحكام",
 };
 

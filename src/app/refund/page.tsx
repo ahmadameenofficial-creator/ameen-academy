@@ -13,6 +13,7 @@ import {
 } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/refund" },
   title: "سياسة الاسترجاع",
 };
 
