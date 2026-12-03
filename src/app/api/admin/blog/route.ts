@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { BLOG_FEED_CACHE_TAG } from "@/lib/blog-topics";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { broadcastNewArticle } from "@/lib/notifications";
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidateTag(BLOG_FEED_CACHE_TAG);
 
     // اتنشر من أول لحظة؟ — push لكل المشتركين
     if (post.isPublished) {

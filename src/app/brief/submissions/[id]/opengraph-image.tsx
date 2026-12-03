@@ -76,8 +76,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     const { id } = await params;
 
     const [sub, font, logo] = await Promise.all([
-      prisma.briefSubmission.findUnique({
-        where: { id },
+      prisma.briefSubmission.findFirst({
+        where: { id, status: "PUBLISHED", brief: { isPublished: true } },
         select: {
           imageUrl: true,
           status: true,

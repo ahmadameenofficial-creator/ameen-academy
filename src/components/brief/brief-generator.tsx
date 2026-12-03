@@ -16,26 +16,36 @@ export function BriefGenerator() {
   const router = useRouter();
   const [type, setType] = useState<BriefType>("LOGO");
   const [level, setLevel] = useState<BriefLevel>("BEGINNER");
+  const [category, setCategory] = useState("");
+  const [market, setMarket] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
+  const [needsLogin, setNeedsLogin] = useState(false);
   const [brief, setBrief] = useState<GeneratedBrief | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function generate() {
+  async function generate(useAI: boolean) {
     setLoading(true);
     setError(null);
+    setNeedsLogin(false);
     try {
       const res = await fetch("/api/brief/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, level, useAI: true }),
+        body: JSON.stringify({ type, level, useAI, ...(useAI ? { category: category.trim() || undefined, market: market || undefined, recent } : {}) }),
       });
       if (!res.ok) {
+        if (res.status === 401) setNeedsLogin(true);
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "حصل خطأ، جرّب تاني");
       }
       const data = await res.json();
-      setBrief(data.brief);
+      const result: GeneratedBrief = data.brief;
+      setBrief(result);
+      if (result.source === "AI") {
+        setRecent(old => [result.title, result.clientBusiness, result.details.goal, ...old].slice(0, 9));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "حصل خطأ، جرّب تاني");
     } finally {
@@ -78,6 +88,7 @@ export function BriefGenerator() {
                 <button
                   key={t.value}
                   type="button"
+                  aria-pressed={type === t.value}
                   onClick={() => setType(t.value)}
                   className={cn(
                     "rounded-xl border-2 p-4 text-right transition-all",
@@ -101,6 +112,7 @@ export function BriefGenerator() {
                 <button
                   key={l.value}
                   type="button"
+                  aria-pressed={level === l.value}
                   onClick={() => setLevel(l.value)}
                   className={cn(
                     "rounded-xl border-2 p-4 text-right transition-all",
@@ -116,12 +128,30 @@ export function BriefGenerator() {
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-2 text-sm font-semibold">
+              <span>مجال النشاط (اختياري)</span>
+              <input value={category} maxLength={80} onChange={e => setCategory(e.target.value)}
+                placeholder="مثال: اشتراكات وجبات للموظفين"
+                className="block w-full rounded-xl border bg-background px-3 py-2" />
+            </label>
+            <label className="space-y-2 text-sm font-semibold">
+              <span>السوق (اختياري)</span>
+              <select value={market} onChange={e => setMarket(e.target.value)}
+                className="block w-full rounded-xl border bg-background px-3 py-2">
+                <option value="">خلّي الـAI يختار</option>
+                <option value="EG">مصر</option><option value="SA">السعودية</option>
+                <option value="KW">الكويت</option><option value="AE">الإمارات</option>
+              </select>
+            </label>
+          </div>
+          <p className="text-sm text-muted-foreground">المجال والسوق للتوليد بالـAI فقط. استخدم مجال عام من غير أسماء أو بيانات عملاء حقيقية.</p>
           <Button
             variant="gradient"
             size="lg"
             className="w-full"
-            onClick={generate}
-            disabled={loading}
+            onClick={() => generate(true)}
+            disabled={loading || saving}
           >
             {loading ? (
               <IconLoader2 className="animate-spin" size={20} />
@@ -130,11 +160,15 @@ export function BriefGenerator() {
             ) : (
               <IconWand size={20} />
             )}
-            {loading ? "بنولّد البريف..." : brief ? "ولّد بريف تاني" : "ولّد البريف"}
+            {loading ? "بنجهّز البريف..." : "ولّد بريف جديد بالـAI"}
           </Button>
 
+          <Button variant="outline" className="w-full" onClick={() => generate(false)} disabled={loading || saving}>
+            تمرين سريع من القوالب
+          </Button>
+          {needsLogin && <Button variant="ghost" className="w-full" onClick={() => router.push("/login?callbackUrl=/brief/generate")}>سجّل دخولك</Button>}
           {error && (
-            <p className="rounded-lg bg-red-50 px-4 py-2 text-center text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-center text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
               {error}
             </p>
           )}
@@ -143,6 +177,7 @@ export function BriefGenerator() {
 
       {brief && (
         <div className="space-y-4">
+          <p className="text-sm font-semibold text-brand-600">{brief.source === "AI" ? "بريف جديد مولّد بالـAI" : "تمرين من القوالب"}</p>
           <BriefDisplay brief={brief} />
           <p className="text-center text-sm text-muted-foreground">
             عجبك البريف؟ احفظه عشان ميتوهش — هياخد صفحة دايمة تقدر ترجعله منها وترفع شغلك عليها.

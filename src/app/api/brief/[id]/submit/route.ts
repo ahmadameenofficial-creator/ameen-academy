@@ -8,6 +8,7 @@ import { awardForSubmission } from "@/lib/brief/gamification";
 const schema = z.object({
   imageUrl: z.string().min(1).max(1000),
   note: z.string().max(1000).optional(),
+  publish: z.literal(true),
 });
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
@@ -27,7 +28,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     return badRequest(result.error.errors[0]?.message ?? "بيانات غير صالحة");
   }
 
-  const brief = await prisma.brief.findUnique({ where: { id }, select: { id: true } });
+  const brief = await prisma.brief.findFirst({ where: { id, isPublished: true }, select: { id: true } });
   if (!brief) return badRequest("البريف مش موجود");
 
   const userId = session.user.id;

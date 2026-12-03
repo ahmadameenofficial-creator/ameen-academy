@@ -58,13 +58,14 @@ export default function BriefHubPage() {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="xl">
-                <Link href="/brief/explore">
+                <Link href="/brief/gallery">
                   <IconBrandAppgallery size={22} />
-                  تصفّح البريفات
+                  معرض أعمال الطلبة
                 </Link>
               </Button>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+              <Link href="/brief/explore" className="text-muted-foreground transition-colors hover:text-brand-600">تصفّح البريفات</Link>
               <Link href="/brief/leaderboard" className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-brand-600">
                 <IconTrophy size={16} />
                 المتصدرين

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { BLOG_FEED_CACHE_TAG } from "@/lib/blog-topics";
 import { broadcastNewArticle } from "@/lib/notifications";
 import { z } from "zod";
 
@@ -85,6 +86,7 @@ export async function PUT(req: Request, context: RouteContext) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidateTag(BLOG_FEED_CACHE_TAG);
 
     // أول مرة يتنشر فيها المقال (مش كل تعديل) — push لكل المشتركين
     if (data.isPublished && !existing.publishedAt) {
@@ -109,6 +111,7 @@ export async function DELETE(_req: Request, context: RouteContext) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidateTag(BLOG_FEED_CACHE_TAG);
 
     return NextResponse.json({ success: true });
   } catch {

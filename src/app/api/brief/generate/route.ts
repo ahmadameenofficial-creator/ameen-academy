@@ -1,41 +1,63 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { generateBrief } from "@/lib/brief/engine";
+import { freshConfigured, generateFreshBrief } from "@/lib/brief/fresh";
 import { badRequest } from "@/lib/admin-api";
-import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
-// نداء الـ AI ممكن ياخد وقت — نوسّع مهلة الـ function على Vercel
-export const maxDuration = 60;
-
+export const maxDuration = 30;
 const schema = z.object({
   type: z.enum(["LOGO", "SOCIAL_POST", "BRAND_IDENTITY"]),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "PRO"]),
-  category: z.string().optional(),
+  category: z.string().trim().min(1).max(80).optional(),
+  market: z.enum(["EG", "SA", "KW", "AE"]).optional(),
+  recent: z.array(z.string().trim().max(300)).max(9).optional(),
   useAI: z.boolean().optional(),
 });
+const markets = { EG: "مصر", SA: "السعودية", KW: "الكويت", AE: "الإمارات" };
+class QuotaExceeded extends Error {}
+
+async function reserve(userId: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  // Both limits are shared across all serverless instances. The transaction
+  // rolls the first reservation back if the other limit is already reached.
+  await prisma.$transaction(async tx => {
+    for (const [key, limit] of [["global", 100], ["user:" + userId, 6]] as const) {
+      const changed = await tx.$queryRaw<{count: number}[]>`
+        INSERT INTO "BriefGenerationQuota" ("key", "day", "count") VALUES (${key}, ${day}, 1)
+        ON CONFLICT ("key") DO UPDATE
+        SET "day" = EXCLUDED."day",
+            "count" = CASE WHEN "BriefGenerationQuota"."day" = EXCLUDED."day"
+                      THEN "BriefGenerationQuota"."count" + 1 ELSE 1 END
+        WHERE "BriefGenerationQuota"."day" < EXCLUDED."day"
+           OR ("BriefGenerationQuota"."day" = EXCLUDED."day" AND "BriefGenerationQuota"."count" < ${limit})
+        RETURNING "count"
+      `;
+      if (changed.length !== 1) throw new QuotaExceeded();
+    }
+  });
+}
 
 export async function POST(req: Request) {
-  let body: unknown;
+  const input = schema.safeParse(await req.json().catch(() => null));
+  if (!input.success) return badRequest("راجع النوع والمستوى وبيانات البريف.");
+  const { type, level, category, market, recent, useAI } = input.data;
+  if (!useAI) return NextResponse.json({ brief: await generateBrief({ type, level, category }) });
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return NextResponse.json({ error: "سجّل دخولك عشان تولّد بريف بالـAI." }, { status: 401 });
+  if (!freshConfigured()) {
+    return NextResponse.json({ error: "توليد الـAI مش متاح حاليًا. تقدر تختار تمرين سريع." }, { status: 503 });
+  }
   try {
-    body = await req.json();
-  } catch {
-    return badRequest("طلب غير صالح");
+    await reserve(userId);
+    const brief = await generateFreshBrief({ type, level, category, market: market && markets[market], recent });
+    return NextResponse.json({ brief }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (error instanceof QuotaExceeded)
+      return NextResponse.json({ error: "وصلنا لحد التوليد النهارده. جرّب بكرة أو اختار تمرين سريع." }, { status: 429 });
+    console.error("[brief-generation]", error instanceof Error ? error.name : "unknown");
+    return NextResponse.json({ error: "مقدرناش نطلّع بريف جديد دلوقتي. جرّب تاني أو اختار تمرين سريع." }, { status: 502 });
   }
-
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    return badRequest(result.error.errors[0]?.message ?? "بيانات غير صالحة");
-  }
-
-  // التوليد من القالب مجاني وفوري. الـ AI بس هو اللي بينده Gemini ويكلّف كوتة،
-  // فنحط عليه حد لكل IP — ولو اتعدّى نرجّع للقالب بهدوء بدل ما نرفض الطلب.
-  const opts = { ...result.data };
-  if (opts.useAI) {
-    const ip = req.headers.get("x-forwarded-for") || "unknown";
-    const rl = rateLimit(`brief-ai:${ip}`, RATE_LIMITS.briefAI);
-    if (!rl.success) opts.useAI = false;
-  }
-
-  const brief = await generateBrief(opts);
-  return NextResponse.json({ brief });
 }

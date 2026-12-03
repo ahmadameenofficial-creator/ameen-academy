@@ -95,6 +95,7 @@ function SolveForm({ briefId }: { briefId: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
+  const [publish, setPublish] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,6 +108,7 @@ function SolveForm({ briefId }: { briefId: string }) {
   }
 
   async function submit() {
+    if (!publish) return;
     if (!file) {
       setError("اختار صورة الحل الأول");
       return;
@@ -123,7 +125,7 @@ function SolveForm({ briefId }: { briefId: string }) {
       const res = await fetch(`/api/brief/${briefId}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl: upData.url, note: note || undefined }),
+        body: JSON.stringify({ imageUrl: upData.url, note: note || undefined, publish: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "فشل رفع الحل");
@@ -131,6 +133,7 @@ function SolveForm({ briefId }: { briefId: string }) {
       setFile(null);
       setPreview(null);
       setNote("");
+      setPublish(false);
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
     } catch (e) {
@@ -194,9 +197,13 @@ function SolveForm({ briefId }: { briefId: string }) {
           </p>
         )}
 
-        <Button variant="gradient" className="w-full" onClick={submit} disabled={loading}>
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" className="mt-1" checked={publish} onChange={e => setPublish(e.target.checked)} />
+          <span>موافق أن التصميم واسمي يظهروا للزوار في معرض أعمال الطلبة. هرفع شغل عندي حق نشره فقط.</span>
+        </label>
+        <Button variant="gradient" className="w-full" onClick={submit} disabled={loading || !publish}>
           {loading ? <IconLoader2 className="animate-spin" size={20} /> : <IconUpload size={20} />}
-          {loading ? "بنرفع..." : "ارفع الحل"}
+          {loading ? "بنرفع..." : "انشر الحل"}
         </Button>
       </CardContent>
     </Card>

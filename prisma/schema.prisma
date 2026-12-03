@@ -864,6 +864,7 @@ model BriefSubmission {
   @@index([briefId, status, createdAt])
   @@index([userId])
   @@index([status, votesCount])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
 }
 
 // تصويت على حل
@@ -1046,4 +1047,11 @@ model OfflineAttendance {
 
   @@unique([studentId, date])
   @@index([date])
+}
+
+/// Daily fixed-window guard for the paid provider API, not student work.
+model BriefGenerationQuota {
+  key   String @id
+  day   String @db.VarChar(10)
+  count Int
 }

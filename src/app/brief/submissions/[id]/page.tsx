@@ -27,8 +27,8 @@ type AiFeedback = { strengths?: string[]; improvements?: string[] };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const sub = await prisma.briefSubmission.findUnique({
-    where: { id },
+  const sub = await prisma.briefSubmission.findFirst({
+    where: { id, status: "PUBLISHED", brief: { isPublished: true } },
     select: { user: { select: { name: true } }, brief: { select: { title: true } } },
   });
   if (!sub) return { title: "حل غير موجود | منصة البريف" };
@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SubmissionDetailPage({ params }: Props) {
   const { id } = await params;
 
-  const sub = await prisma.briefSubmission.findUnique({
-    where: { id },
+  const sub = await prisma.briefSubmission.findFirst({
+    where: { id, status: "PUBLISHED", brief: { isPublished: true } },
     select: {
       id: true,
       imageUrl: true,
