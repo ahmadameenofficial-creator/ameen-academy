@@ -24,7 +24,7 @@ interface FeedPage {
   pages: number;
 }
 
-export function CommunityFeed({ initialPosts, initialPages }: { initialPosts: Post[]; initialPages: number }) {
+export function CommunityFeed({ initialPosts, initialPages, focusedPostId }: { initialPosts: Post[]; initialPages: number; focusedPostId?: string }) {
   const { data: session } = useSession();
   const [posts, setPosts] = useState(initialPosts);
   const [page, setPage] = useState(1);
@@ -75,8 +75,8 @@ export function CommunityFeed({ initialPosts, initialPages }: { initialPosts: Po
     }
   }
 
-  async function handlePost(content: string, image?: string) {
-    await apiPost(API.posts.create, { content, image });
+  async function handlePost(content: string, image?: string, mentions?: string[]) {
+    await apiPost(API.posts.create, { content, image, mentions });
     await loadPage(1);
   }
 
@@ -172,6 +172,7 @@ export function CommunityFeed({ initialPosts, initialPages }: { initialPosts: Po
                       key={post.id}
                       post={post}
                       priorityImage={index === 0}
+                      defaultOpenComments={focusedPostId === post.id}
                       currentUserId={user?.id}
                       currentUserRole={user?.role}
                       currentUserName={user?.name || ""}

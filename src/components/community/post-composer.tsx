@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MentionTextarea } from "./mention-textarea";
 import Link from "next/link";
 import { IconBrush, IconSend, IconLoader2, IconPhoto, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
@@ -13,17 +14,25 @@ interface PostComposerProps {
   userName: string;
   userImage?: string | null;
   isLoggedIn: boolean;
-  onPost: (content: string, image?: string) => Promise<void>;
+  onPost: (content: string, image?: string, mentions?: string[]) => Promise<void>;
 }
 
 export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostComposerProps) {
   const [content, setContent] = useState("");
+  const [mentions, setMentions] = useState<string[]>([]);
   const [posting, setPosting] = useState(false);
   const [image, setImage] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { error } = useToast();
+
+  useEffect(() => {
+    const field = textareaRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = Math.min(field.scrollHeight, 240) + "px";
+  }, [content]);
 
   // نص ٣ حروف على الأقل، أو صورة لوحدها — نفس قاعدة السيرفر
   const canPost = !posting && !uploading && (content.trim().length >= 3 || !!image);
@@ -54,8 +63,9 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
     if (!canPost) return;
     setPosting(true);
     try {
-      await onPost(content.trim(), image || undefined);
+      await onPost(content.trim(), image || undefined, mentions);
       setContent("");
+      setMentions([]);
       setImage(null);
       if (textareaRef.current) textareaRef.current.style.height = "auto";
     } catch {
@@ -83,15 +93,12 @@ export function PostComposer({ userName, userImage, isLoggedIn, onPost }: PostCo
       <div className="p-4">
         <div className="flex items-start gap-3">
           <Avatar name={userName} image={userImage} />
-          <textarea
+          <MentionTextarea
+            scope="community"
             ref={textareaRef}
             value={content}
-            onChange={(e) => {
-              setContent(e.target.value);
-              // بيكبر مع الكتابة زي فيسبوك — مفيش سكرول جوه صندوق صغير
-              e.target.style.height = "auto";
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 240)}px`;
-            }}
+            onChange={setContent}
+            onMentionsChange={setMentions}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handlePost();
             }}

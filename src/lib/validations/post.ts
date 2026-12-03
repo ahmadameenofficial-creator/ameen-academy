@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mentionIdsSchema } from "@/lib/mentions";
 
 export const VALID_REACTION_TYPES = ["like", "love", "haha", "wow", "sad"] as const;
 
@@ -22,6 +23,7 @@ export const postSchema = z
       .refine(isOurUpload, "الصورة لازم تترفع من الموقع نفسه")
       .optional(),
     courseId: z.string().optional(),
+    mentions: mentionIdsSchema,
   })
   // نص ٣ حروف على الأقل، أو صورة من غير نص — الاتنين فاضيين ميرضاش
   .refine((d) => d.content.trim().length >= 3 || !!d.image, {

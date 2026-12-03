@@ -27,6 +27,7 @@ import { getTimeAgo } from "@/lib/format";
 import { ReactionPicker } from "./reaction-picker";
 import { ReactionsSummaryDisplay } from "./reactions-summary";
 import { CommentItem } from "./comment-item";
+import { MentionTextarea } from "./mention-textarea";
 import { REACTION_TYPES, type CommentData, type Post } from "./types";
 
 interface PostCardProps {
@@ -39,6 +40,7 @@ interface PostCardProps {
   onEdit: (content: string) => void;
   isLoggedIn: boolean;
   priorityImage?: boolean;
+  defaultOpenComments?: boolean;
 }
 
 export function PostCard({
@@ -51,14 +53,16 @@ export function PostCard({
   onEdit,
   isLoggedIn,
   priorityImage = false,
+  defaultOpenComments = false,
 }: PostCardProps) {
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(defaultOpenComments);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState(post.content);
   const [newComment, setNewComment] = useState("");
+  const [commentMentions, setCommentMentions] = useState<string[]>([]);
   const [commenting, setCommenting] = useState(false);
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [myReaction, setMyReaction] = useState(post.reactionsSummary?.myReaction || null);
@@ -114,6 +118,7 @@ export function PostCard({
     try {
       const created = await apiPost<CommentData>(API.posts.comments(post.id), {
         content: newComment,
+        mentions: commentMentions,
         parentId: replyTo?.id || undefined,
       });
       // إضافة محلية فورية — من غير ما نرجّع الفيد لأول صفحة
@@ -130,6 +135,7 @@ export function PostCard({
       }
       setCommentCount((n) => n + 1);
       setNewComment("");
+      setCommentMentions([]);
       setReplyTo(null);
     } catch {
       error("معرفناش نضيف التعليق، جرّب تاني");
@@ -184,7 +190,7 @@ export function PostCard({
   const hasImage = !!post.image;
 
   return (
-    <article className="min-w-0 overflow-hidden rounded-[1.5rem] border border-border bg-card text-card-foreground shadow-sm">
+    <article id={"post-" + post.id} className="min-w-0 overflow-hidden rounded-[1.5rem] border border-border bg-card text-card-foreground shadow-sm">
       {/* Post Header */}
       <div className="px-4 py-3 sm:px-5">
         <div className="flex items-center justify-between gap-2">
@@ -409,13 +415,21 @@ export function PostCard({
               <div className="flex items-center gap-2.5">
                 <Avatar name={currentUserName} image={currentUserImage} size="sm" />
                 <div className="flex-1 flex items-center gap-2 bg-muted/50 rounded-full pr-4 pl-1 py-1">
-                  <input
+                  <MentionTextarea
+                    scope="community"
                     value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                    onChange={setNewComment}
+                    onMentionsChange={setCommentMentions}
+                    rows={1}
                     placeholder={replyTo ? `رد على ${replyTo.name}...` : "اكتب تعليق..."}
                     aria-label="اكتب تعليق"
-                    className="min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
-                    onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleComment()}
+                    className="min-w-0 resize-none bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        void handleComment();
+                      }
+                    }}
                     maxLength={1000}
                   />
                   <button

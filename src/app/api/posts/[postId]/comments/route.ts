@@ -3,11 +3,13 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyNewComment, notifyCommentReply } from "@/lib/notifications";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { mentionIdsSchema, notifyMentions } from "@/lib/mentions";
 import { z } from "zod";
 
 const commentSchema = z.object({
   content: z.string().min(1, "التعليق فاضي").max(1000, "التعليق طويل أوي"),
   parentId: z.string().optional(), // للرد على كومنت
+  mentions: mentionIdsSchema,
 });
 
 interface RouteContext {
@@ -85,10 +87,16 @@ export async function POST(req: Request, context: RouteContext) {
       }),
     ]);
 
-    // إشعار لصاحب البوست — بمعاينة من نص التعليق
-    const post = await prisma.post.findUnique({ where: { id: postId }, select: { userId: true } });
-    if (post && post.userId !== session.user.id) {
-      notifyNewComment(post.userId, session.user.name || "شخص", result.data.content);
+    // A direct mention takes precedence over ordinary alerts to the same recipient.
+    const post = await prisma.post.findUnique({ where: { id: postId }, select: { userId: true, courseId: true, isDeleted: true } });
+    const delivered = post?.courseId === null && !post.isDeleted ? await notifyMentions({
+      scope: "community", actorId: session.user.id, content: result.data.content, mentionIds: result.data.mentions,
+      href: "/community?post=" + postId + "#post-" + postId,
+    }).catch(() => []) : [];
+    const notified = new Set(delivered.map(notice => notice.userId));
+    if (post && post.userId !== session.user.id && !notified.has(post.userId)) {
+      notified.add(post.userId);
+      await notifyNewComment(post.userId, session.user.name || "شخص", result.data.content).catch(() => {});
     }
 
     // إشعار لصاحب الكومنت الأصلي (لو رد)
@@ -97,8 +105,8 @@ export async function POST(req: Request, context: RouteContext) {
         where: { id: result.data.parentId },
         select: { userId: true },
       });
-      if (parentComment && parentComment.userId !== session.user.id) {
-        notifyCommentReply(parentComment.userId, session.user.name || "شخص", result.data.content);
+      if (parentComment && parentComment.userId !== session.user.id && !notified.has(parentComment.userId)) {
+        await notifyCommentReply(parentComment.userId, session.user.name || "شخص", result.data.content).catch(() => {});
       }
     }
 

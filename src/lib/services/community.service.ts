@@ -2,11 +2,15 @@ import { communityDb } from "@/lib/db";
 
 export async function getPosts(options: {
   courseId?: string;
+  postId?: string;
   page: number;
   limit: number;
   userId?: string;
 }) {
-  const where = { isDeleted: false as const, ...(options.courseId && { courseId: options.courseId }) };
+  const where = {
+    isDeleted: false as const,
+    ...(options.postId ? { id: options.postId, courseId: null } : options.courseId ? { courseId: options.courseId } : {}),
+  };
 
   const [posts, total] = await Promise.all([
     communityDb.findPosts(where, options.page, options.limit),
