@@ -230,6 +230,7 @@ model Lesson {
   title       String
   description String?  @db.Text
   videoId     String? // Bunny Stream Video ID
+  youtubeVideoId String? // الكورس المجاني فقط
   duration    Int      @default(0) // بالثواني
   order       Int
   isFree      Boolean  @default(false) // متاحة للمعاينة

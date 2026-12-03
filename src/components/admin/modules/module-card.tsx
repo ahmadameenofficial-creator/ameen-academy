@@ -15,6 +15,7 @@ import type { Module } from "./types";
 
 interface ModuleCardProps {
   module: Module;
+  allowYouTube: boolean;
   isAddingLesson: boolean;
   loadingId: string | null;
   uploadingFor: string | null;
@@ -31,6 +32,7 @@ interface ModuleCardProps {
 
 export function ModuleCard({
   module,
+  allowYouTube,
   isAddingLesson,
   loadingId,
   uploadingFor,
@@ -83,6 +85,7 @@ export function ModuleCard({
             <LessonRow
               key={lesson.id}
               lesson={lesson}
+              allowYouTube={allowYouTube && lesson.isFree}
               isLoading={loadingId === lesson.id}
               isUploading={uploadingFor === lesson.id}
               uploadProgress={uploadProgress}
