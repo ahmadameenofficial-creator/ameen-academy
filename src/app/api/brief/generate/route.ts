@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { generateBrief } from "@/lib/brief/engine";
-import { freshConfigured, generateFreshBrief } from "@/lib/brief/fresh";
+import { FreshBriefError, freshConfigured, generateFreshBrief } from "@/lib/brief/fresh";
 import { badRequest } from "@/lib/admin-api";
 
 export const maxDuration = 30;
@@ -50,14 +50,22 @@ export async function POST(req: Request) {
   if (!freshConfigured()) {
     return NextResponse.json({ error: "توليد الـAI مش متاح حاليًا. تقدر تختار تمرين سريع." }, { status: 503 });
   }
+  let phase: "quota" | "provider" = "quota";
   try {
     await reserve(userId);
+    phase = "provider";
     const brief = await generateFreshBrief({ type, level, category, market: market && markets[market], recent });
     return NextResponse.json({ brief }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof QuotaExceeded)
       return NextResponse.json({ error: "وصلنا لحد التوليد النهارده. جرّب بكرة أو اختار تمرين سريع." }, { status: 429 });
-    console.error("[brief-generation]", error instanceof Error ? error.name : "unknown");
+    if (error instanceof FreshBriefError) {
+      console.error("[brief-generation]", { phase, kind: error.kind, ...(error.status ? { status: error.status } : {}) });
+    } else {
+      const code = typeof error === "object" && error !== null && "code" in error &&
+        typeof error.code === "string" && /^P[0-9]{4}$/.test(error.code) ? error.code : undefined;
+      console.error("[brief-generation]", { phase, kind: "unexpected", ...(code ? { code } : {}) });
+    }
     return NextResponse.json({ error: "مقدرناش نطلّع بريف جديد دلوقتي. جرّب تاني أو اختار تمرين سريع." }, { status: 502 });
   }
 }
