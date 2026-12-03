@@ -13,6 +13,11 @@ const schema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
   market: z.enum(["EG", "SA", "KW", "AE"]).optional(),
   recent: z.array(z.string().trim().max(300)).max(9).optional(),
+  recentBriefs: z.array(z.object({
+    title: z.string().trim().min(2).max(160),
+    goal: z.string().trim().min(2).max(300),
+    scenario: z.string().trim().min(2).max(1800),
+  })).max(3).optional(),
   useAI: z.boolean().optional(),
 });
 const markets = { EG: "مصر", SA: "السعودية", KW: "الكويت", AE: "الإمارات" };
@@ -42,7 +47,7 @@ async function reserve(userId: string) {
 export async function POST(req: Request) {
   const input = schema.safeParse(await req.json().catch(() => null));
   if (!input.success) return badRequest("راجع النوع والمستوى وبيانات البريف.");
-  const { type, level, category, market, recent, useAI } = input.data;
+  const { type, level, category, market, recent, recentBriefs, useAI } = input.data;
   if (!useAI) return NextResponse.json({ brief: await generateBrief({ type, level, category }) });
   const session = await auth();
   const userId = session?.user?.id;
@@ -54,13 +59,19 @@ export async function POST(req: Request) {
   try {
     await reserve(userId);
     phase = "provider";
-    const brief = await generateFreshBrief({ type, level, category, market: market && markets[market], recent });
+    const brief = await generateFreshBrief({ type, level, category, market: market && markets[market], recent, recentBriefs });
     return NextResponse.json({ brief }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof QuotaExceeded)
       return NextResponse.json({ error: "وصلنا لحد التوليد النهارده. جرّب بكرة أو اختار تمرين سريع." }, { status: 429 });
     if (error instanceof FreshBriefError) {
       console.error("[brief-generation]", { phase, kind: error.kind, ...(error.status ? { status: error.status } : {}) });
+      if (error.kind === "duplicate") {
+        return NextResponse.json(
+          { error: "الـAI رجّع فكرة شبه بريف سابق. جرّب تاني عشان نطلع بفكرة مختلفة." },
+          { status: 409, headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (error.kind === "provider_busy") {
         return NextResponse.json(
           { error: "خدمة الـAI مشغولة دلوقتي. جرّب بعد شوية أو اختار تمرين سريع." },
