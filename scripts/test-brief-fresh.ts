@@ -68,6 +68,30 @@ test("Gemini request and safe failure classification", async (t) => {
   assert.match(requested!.url, /gemini-3\.8-flash:generateContent$/);
   assert.equal(JSON.parse(requested!.init!.body as string).generationConfig.thinkingConfig, undefined);
 
+  const attempts: RequestInit[] = [];
+  globalThis.fetch = async (_req, init) => {
+    attempts.push(init!);
+    return reply();
+  };
+  reply = () => attempts.length === 1 ? new Response("busy", { status: 503 }) : ok();
+  assert.equal((await generateFreshBrief(opts)).title, fixture.title);
+  assert.equal(attempts.length, 2);
+  assert.ok(attempts[0].signal);
+  assert.equal(attempts[0].signal, attempts[1].signal, "one timeout covers both attempts");
+  assert.equal(attempts[0].body, attempts[1].body, "the same model request is retried");
+
+  attempts.length = 0;
+  reply = () => new Response("provider overload details", { status: 503 });
+  await assert.rejects(generateFreshBrief(opts), isFailure("provider_busy", 503));
+  assert.equal(attempts.length, 2);
+
+  for (const status of [401, 403, 429, 500, 502]) {
+    attempts.length = 0;
+    reply = () => new Response("provider details", { status });
+    await assert.rejects(generateFreshBrief(opts), isFailure("provider_http", status));
+    assert.equal(attempts.length, 1, "retry only explicit 503");
+  }
+
   reply = () => new Response("sensitive provider body", { status: 400 });
   await assert.rejects(generateFreshBrief(opts), isFailure("provider_http", 400));
   reply = () => Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] });
@@ -78,8 +102,10 @@ test("Gemini request and safe failure classification", async (t) => {
   await assert.rejects(generateFreshBrief(opts), isFailure("provider_payload"));
   reply = () => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "no" }] } }] });
   await assert.rejects(generateFreshBrief(opts), isFailure("invalid_json"));
+  attempts.length = 0;
   reply = () => { throw new DOMException("network aborted", "TimeoutError"); };
   await assert.rejects(generateFreshBrief(opts), isFailure("provider_timeout"));
+  assert.equal(attempts.length, 1, "timeout is not retried");
   reply = ok;
   await assert.rejects(generateFreshBrief({ ...opts, recent: [fixture.title] }), isFailure("duplicate"));
 });
