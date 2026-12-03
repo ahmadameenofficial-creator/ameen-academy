@@ -1,98 +1,99 @@
 import webpush from "web-push";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isTrustedPushEndpoint } from "@/lib/push-endpoint";
 
-// ============ Web Push — إرسال إشعارات للأجهزة المشتركة ============
-// بنبعت مباشرة لسيرفرات جوجل/أبل/موزيلا بمفاتيح VAPID — مفيش وسيط ولا تكلفة.
-
-const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:support@ameen.academy";
-
-const pushConfigured = !!(VAPID_PUBLIC && VAPID_PRIVATE);
-if (pushConfigured) {
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC!, VAPID_PRIVATE!);
-} else {
-  console.warn("[push] مفاتيح VAPID مش متظبطة — الإشعارات متعطّلة");
+function configurePush() {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) {
+    console.warn("[push] missing VAPID configuration");
+    return false;
+  }
+  try {
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:support@ameen.academy", publicKey, privateKey);
+    return true;
+  } catch {
+    console.error("[push] invalid VAPID configuration");
+    return false;
+  }
 }
+const pushConfigured = configurePush();
+export const isPushConfigured = () => pushConfigured;
 
 export interface PushPayload {
   title: string;
   body?: string;
-  /** الصفحة اللي بتتفتح لما المستخدم يدوس على الإشعار */
   link?: string;
-  /** إشعارات بنفس الـ tag بتستبدل بعضها بدل ما تتكدّس (مثلاً: تعليقات نفس البوست) */
   tag?: string;
 }
 
+const subscriptionSelect = { id: true, endpoint: true, p256dh: true, auth: true, userId: true } as const;
 interface StoredSubscription {
   id: string;
   endpoint: string;
   p256dh: string;
   auth: string;
+  userId: string;
 }
 
-/** إرسال لاشتراك واحد — لو الجهاز شال الاشتراك (410/404) بنمسحه من عندنا */
-async function deliver(sub: StoredSubscription, payload: PushPayload): Promise<boolean> {
+async function deliver(sub: StoredSubscription, payload: PushPayload) {
+  if (!isTrustedPushEndpoint(sub.endpoint)) return "invalid-endpoint";
   try {
     await webpush.sendNotification(
-      {
-        endpoint: sub.endpoint,
-        keys: { p256dh: sub.p256dh, auth: sub.auth },
-      },
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(payload),
-      { TTL: 60 * 60 * 24 } // الإشعار يستنى يوم لو الجهاز مقفول، بعدها يسقط
+      { TTL: 60 * 60 * 24, timeout: 6500 }
     );
-    return true;
-  } catch (err) {
-    const statusCode = (err as { statusCode?: number })?.statusCode;
-    // الاشتراك مات (المستخدم شال الإذن أو غيّر المتصفح) — تنظيف صامت
-    if (statusCode === 404 || statusCode === 410) {
-      await prisma.pushSubscription
-        .delete({ where: { id: sub.id } })
-        .catch(() => {});
+    return "delivered";
+  } catch (error) {
+    const status = (error as { statusCode?: number })?.statusCode;
+    if (status === 404 || status === 410) {
+      try {
+        // Do not delete an endpoint rebound to a new user or refreshed while this send was in flight.
+        await prisma.pushSubscription.deleteMany({ where: { ...sub } });
+        return "expired";
+      } catch {
+        return "expired-cleanup-failed";
+      }
     }
-    return false;
+    // Do not log provider errors themselves: they may contain endpoints or credentials.
+    return typeof status === "number" ? `http-${status}` : "provider-error";
   }
 }
 
-/** إرسال على دفعات — عشان منفتحش مئات الاتصالات مرة واحدة على Vercel */
 async function deliverBatch(subs: StoredSubscription[], payload: PushPayload) {
-  const BATCH = 50;
-  for (let i = 0; i < subs.length; i += BATCH) {
-    await Promise.allSettled(subs.slice(i, i + BATCH).map((s) => deliver(s, payload)));
+  const results: Record<string, number> = {};
+  const batchSize = 25;
+  for (let i = 0; i < subs.length; i += batchSize) {
+    const batch = await Promise.all(subs.slice(i, i + batchSize).map((sub) => deliver(sub, payload)));
+    for (const result of batch) results[result] = (results[result] || 0) + 1;
+  }
+  const { delivered = 0, expired = 0, ...failures } = results;
+  if (Object.keys(failures).length) console.warn("[push] delivery issues", { delivered, expired, failures });
+}
+
+function scheduleDelivery(payload: PushPayload, where: { userId?: string | { not: string } }) {
+  if (!pushConfigured) return;
+  try {
+    after(async () => {
+      try {
+        const subs = await prisma.pushSubscription.findMany({ where, select: subscriptionSelect });
+        if (subs.length) await deliverBatch(subs, payload);
+      } catch {
+        console.error("[push] could not load subscriptions or complete delivery");
+      }
+    });
+  } catch {
+    // The in-app notification is still durable if scheduling outside a request context fails.
+    console.error("[push] could not schedule delivery");
   }
 }
 
-/**
- * إشعار شخصي — بيوصل لكل أجهزة المستخدم (موبايل + لاب).
- * الإرسال بيتجدول بـ after() — Vercel بيخلّي الـ function عايشة بعد الرد،
- * فالإشعار مضمون يكمّل من غير ما يبطّأ الـ response.
- */
 export function sendPushToUser(userId: string, payload: PushPayload) {
-  if (!pushConfigured) return;
-  after(async () => {
-    const subs = await prisma.pushSubscription.findMany({
-      where: { userId },
-      select: { id: true, endpoint: true, p256dh: true, auth: true },
-    });
-    if (subs.length === 0) return;
-    await deliverBatch(subs, payload);
-  });
+  scheduleDelivery(payload, { userId });
 }
 
-/** إشعار جماعي لكل المشتركين — للبوستات والكورسات والمقالات الجديدة */
-export function broadcastPush(
-  payload: PushPayload,
-  options?: { excludeUserId?: string }
-) {
-  if (!pushConfigured) return;
-  after(async () => {
-    const subs = await prisma.pushSubscription.findMany({
-      where: options?.excludeUserId ? { userId: { not: options.excludeUserId } } : undefined,
-      select: { id: true, endpoint: true, p256dh: true, auth: true },
-    });
-    if (subs.length === 0) return;
-    await deliverBatch(subs, payload);
-  });
+export function broadcastPush(payload: PushPayload, options?: { excludeUserId?: string }) {
+  scheduleDelivery(payload, options?.excludeUserId ? { userId: { not: options.excludeUserId } } : {});
 }

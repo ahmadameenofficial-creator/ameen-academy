@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { messagesDb } from "@/lib/db";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, settleNotifications } from "@/lib/notifications";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
 interface RouteContext {
@@ -66,13 +66,7 @@ export async function POST(req: Request, context: RouteContext) {
 
     const message = await messagesDb.sendMessage(conversationId, session.user.id, content.trim(), image);
 
-    // إشعار للطرف التاني
-    const conv = await messagesDb.findOrCreateConversation(
-      session.user.id,
-      session.user.id, // dummy — مش هنستخدمه
-    ).catch(() => null);
-    // نحتاج نعرف مين الطرف التاني
-    // بدل ما نعمل query تاني، نجيب من الـ conversation
+    // إشعار للطرف التاني من بيانات المحادثة الحالية.
     const { prisma } = await import("@/lib/prisma");
     const fullConv = await prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -83,13 +77,13 @@ export async function POST(req: Request, context: RouteContext) {
         fullConv.participant1Id === session.user.id
           ? fullConv.participant2Id
           : fullConv.participant1Id;
-      createNotification({
+      await settleNotifications(createNotification({
         userId: recipientId,
         type: "MESSAGE",
         title: "رسالة جديدة",
         message: `${session.user.name || "شخص"}: ${content.slice(0, 60)}`,
         link: "/community/messages",
-      }).catch(() => {});
+      }));
     }
 
     return NextResponse.json(message, { status: 201 });

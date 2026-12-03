@@ -31,14 +31,24 @@ export async function createNotification({
   });
 
   // الـ push بيتجدول بعد الرد (after) — مش بيعطّل ولا بيتقتل على Vercel
+  // Private names, previews, payment information and certificate codes stay in-app.
+  const mobileTitle = type === "MESSAGE" ? "رسالة جديدة" : "إشعار جديد";
+  const mobileLink = type === "MESSAGE" ? "/community/messages" : type === "COMMENT" ? "/community" : "/dashboard";
   sendPushToUser(userId, {
-    title,
-    body: message,
-    link: link || "/dashboard",
-    tag: `${type}:${userId}`,
+    title: mobileTitle,
+    body: "افتح أكاديمية أمين عشان تشوف التفاصيل.",
+    link: mobileLink,
+    tag: type,
   });
 
   return notification;
+}
+
+/** Wait for the in-app write during the request, without failing an already saved action. */
+export async function settleNotifications(...writes: Promise<unknown>[]) {
+  const results = await Promise.allSettled(writes);
+  const failed = results.filter((result) => result.status === "rejected").length;
+  if (failed) console.error("[notifications] in-app writes failed", { count: failed });
 }
 
 // ============ إشعارات شخصية ============
@@ -94,11 +104,17 @@ export async function broadcastNewPost(
   postContent: string,
   hasImage = false
 ) {
+  // العضوية في إشعارات الهاتف لا تعني الاشتراك في تنبيهات كل منشور.
+  if (process.env.PUSH_COMMUNITY_BROADCASTS !== "true") return;
+
+  // Enabling device notifications must not opt an account into routine feed broadcasts.
+  if (process.env.PUSH_COMMUNITY_BROADCASTS !== "true") return;
+
   // لو اتنشر بوست تاني خلال آخر نص ساعة يبقى الناس لسه واخدة إشعار — نسكت
   // (البوست الحالي نفسه محسوب، عشان كده الحد أكبر من 1)
   const since = new Date(Date.now() - POST_BROADCAST_COOLDOWN_MIN * 60 * 1000);
   const recentPosts = await prisma.post.count({
-    where: { createdAt: { gte: since } },
+    where: { isDeleted: false, createdAt: { gte: since } },
   });
   if (recentPosts > 1) return;
 
