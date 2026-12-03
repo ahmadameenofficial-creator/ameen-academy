@@ -19,6 +19,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BRIEF_TYPE_LABELS, BRIEF_LEVEL_LABELS } from "@/lib/brief/constants";
+import { DeliveryChecklist } from "./delivery-checklist";
 import type { GeneratedBrief } from "@/lib/brief/engine";
 
 export function BriefDisplay({ brief }: { brief: GeneratedBrief }) {
@@ -232,6 +233,10 @@ export function BriefDisplay({ brief }: { brief: GeneratedBrief }) {
             )}
           </div>
         )}
+        <DeliveryChecklist key={brief.title + brief.clientBusiness} items={[
+          ...brief.deliverables.map(item => [item.name, item.format, item.size].filter(Boolean).join(" · ")),
+          ...(d?.mustInclude ?? []),
+        ]} />
       </CardContent>
     </Card>
   );

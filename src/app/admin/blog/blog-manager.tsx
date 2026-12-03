@@ -1,5 +1,7 @@
 "use client";
 
+import { BLOG_CATEGORIES } from "@/lib/blog-topics";
+
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -298,7 +300,6 @@ function BlogEditor({
     }
   }
 
-  const categories = ["مهارات", "AI", "فريلانس", "تصميم", "أدوات"];
 
   return (
     <div className="space-y-6">
@@ -373,7 +374,7 @@ function BlogEditor({
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                   className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-foreground focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                 >
-                  {categories.map((cat) => (
+                  {BLOG_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>

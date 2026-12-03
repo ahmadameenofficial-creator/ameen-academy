@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
   const post = await prisma.blogPost.findUnique({
-    where: { slug },
+    where: { slug, isPublished: true },
     select: {
       title: true,
       excerpt: true,
