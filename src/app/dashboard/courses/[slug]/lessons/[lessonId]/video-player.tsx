@@ -23,6 +23,8 @@ interface VideoStatus {
 interface VideoPlayerProps {
   lessonId: string;
   videoId: string | null;
+  youtube: { embed: string; watch: string } | null;
+  title: string;
   signedEmbedUrl: string | null;
   videoStatus: VideoStatus | null;
   lastPosition: number;
@@ -34,6 +36,8 @@ interface VideoPlayerProps {
 export function VideoPlayer({
   lessonId,
   videoId,
+  youtube,
+  title,
   signedEmbedUrl,
   videoStatus,
   lastPosition,
@@ -65,6 +69,29 @@ export function VideoPlayer({
 
   // نحدد إيه اللي هنعرضه على حسب حالة الفيديو
   const renderVideoArea = () => {
+    if (youtube) {
+      return (
+        <>
+          <div className="relative aspect-video min-h-[200px]">
+            <iframe
+              src={youtube.embed}
+              title={title}
+              className="absolute inset-0 h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          </div>
+          <div className="px-4 py-2 text-sm text-zinc-300">
+            <a href={youtube.watch} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+              افتح الفيديو على يوتيوب لو مش بيشتغل هنا
+            </a>
+          </div>
+        </>
+      );
+    }
+
     // (1) الفيديو جاهز ومفيش مشاكل
     if (videoId && embedUrl) {
       return (

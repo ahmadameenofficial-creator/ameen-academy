@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getSignedEmbedUrl, getVideo } from "@/lib/bunny";
+import { allowsYouTubeLesson, youtubeLessonLinks } from "@/lib/lesson-youtube";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,8 @@ export default async function LessonPage({ params }: Props) {
       where: { slug },
       select: {
         id: true,
+        slug: true,
+        price: true,
         modules: {
           orderBy: { order: "asc" },
           select: {
@@ -81,8 +84,11 @@ export default async function LessonPage({ params }: Props) {
   if (!course) notFound();
   if (!lesson || lesson.courseId !== course.id) notFound();
 
-  // نتحقق من حالة الفيديو على Bunny (لو في videoId)
-  const videoStatus = lesson.videoId ? await getVideoStatus(lesson.videoId) : null;
+  const youtube = lesson.isFree && allowsYouTubeLesson(course)
+    ? youtubeLessonLinks(lesson.youtubeVideoId, progress?.lastPosition || 0)
+    : null;
+  // Keep Bunny as the existing source when no YouTube link is configured.
+  const videoStatus = !youtube && lesson.videoId ? await getVideoStatus(lesson.videoId) : null;
 
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const currentIndex = allLessons.findIndex((l) => l.id === lessonId);
@@ -94,6 +100,8 @@ export default async function LessonPage({ params }: Props) {
       <VideoPlayer
         lessonId={lesson.id}
         videoId={lesson.videoId}
+        youtube={youtube}
+        title={lesson.title}
         signedEmbedUrl={
           lesson.videoId && videoStatus?.isReady
             ? getSignedEmbedUrl(lesson.videoId, {
