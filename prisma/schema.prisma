@@ -82,6 +82,7 @@ model User {
   // منصة البريف (Ameen.academy/brief)
   briefsCreated    Brief[]           @relation("BriefCreator")
   briefSubmissions BriefSubmission[]
+  briefSubmissionComments BriefSubmissionComment[]
   briefVotes       BriefVote[]
   designerStats    DesignerStats?
   designerBadges   DesignerBadge[]
@@ -860,11 +861,29 @@ model BriefSubmission {
   brief Brief       @relation(fields: [briefId], references: [id], onDelete: Cascade)
   user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   votes BriefVote[]
+  comments BriefSubmissionComment[]
 
   @@index([briefId, status, createdAt])
   @@index([userId])
   @@index([status, votesCount])
   @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+model BriefSubmissionComment {
+  id           String   @id @default(cuid())
+  submissionId String
+  userId       String
+  requestId    String
+  content      String   @db.Text
+  isDeleted    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  submission BriefSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, userId, requestId])
+  @@index([submissionId, isDeleted, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 // تصويت على حل
