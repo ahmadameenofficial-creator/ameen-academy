@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { getInitials, formatDate } from "@/lib/utils";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
 import { SubmissionActions } from "@/components/brief/submission-actions";
+import { SubmissionComments } from "@/components/brief/submission-comments";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -154,6 +155,8 @@ export default async function SubmissionDetailPage({ params }: Props) {
             />
           </div>
         </div>
+
+        <SubmissionComments key={sub.id} submissionId={sub.id} signedIn={Boolean(session?.user?.id)} />
 
         {/* فيدباك AI */}
         {ai && (ai.strengths?.length || ai.improvements?.length) ? (
