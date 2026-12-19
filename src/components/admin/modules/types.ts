@@ -5,6 +5,7 @@ export interface Lesson {
   isFree: boolean;
   order: number;
   videoId: string | null;
+  youtubeVideoId: string | null;
 }
 
 export interface Module {

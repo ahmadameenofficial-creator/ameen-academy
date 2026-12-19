@@ -15,9 +15,11 @@ import { apiPost, apiPut, apiDelete, API } from "@/lib/api";
 export function ModulesManager({
   courseId,
   initialModules,
+  allowYouTube,
 }: {
   courseId: string;
   initialModules: Module[];
+  allowYouTube: boolean;
 }) {
   const router = useRouter();
   const [modules, setModules] = useState(initialModules);
@@ -246,6 +248,7 @@ export function ModulesManager({
           onDeleteLesson={(lessonId) => deleteLesson(lessonId, module.id)}
           onUploadVideo={(lessonId) => handleUploadForExisting(lessonId, module.id)}
           onCancelLessonForm={() => setAddingLessonTo(null)}
+          allowYouTube={allowYouTube}
         />
       ))}
 

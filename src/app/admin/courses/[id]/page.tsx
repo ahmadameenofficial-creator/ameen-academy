@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { IconBook, IconUsers, IconClock } from "@tabler/icons-react";
 import { CourseEditor } from "./course-editor";
 import { ModulesManager } from "./modules-manager";
+import { allowsYouTubeLesson } from "@/lib/lesson-youtube";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -59,7 +60,7 @@ export default async function AdminCourseDetailPage({ params }: Props) {
 
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-          <ModulesManager courseId={course.id} initialModules={course.modules} />
+          <ModulesManager courseId={course.id} initialModules={course.modules} allowYouTube={allowsYouTubeLesson(course)} />
         </div>
         <div>
           <CourseEditor course={course} />
