@@ -48,6 +48,7 @@ export function BlogManager({ initialPosts }: { initialPosts: BlogPost[] }) {
   const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
   const [showEditor, setShowEditor] = useState(false);
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const { error } = useToast();
 
   async function fetchPosts() {
@@ -65,6 +66,18 @@ export function BlogManager({ initialPosts }: { initialPosts: BlogPost[] }) {
       setPosts(posts.filter((p) => p.id !== id));
     } catch {
       error("معرفناش نحذف المقال، جرّب تاني");
+    }
+  }
+
+  // القايمة بتيجي من غير نص المقالات عشان تفتح بسرعة، فبنجيب النص قبل ما المحرر يفتح
+  async function openEditor(id: string) {
+    setOpeningId(id);
+    try {
+      setEditingPost(await apiClient<BlogPost>(API.admin.blog.update(id)));
+    } catch {
+      error("معرفناش نفتح المقال، جرّب تاني");
+    } finally {
+      setOpeningId(null);
     }
   }
 
@@ -196,7 +209,9 @@ export function BlogManager({ initialPosts }: { initialPosts: BlogPost[] }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setEditingPost(post)}
+                      title="تعديل"
+                      disabled={openingId !== null}
+                      onClick={() => openEditor(post.id)}
                     >
                       <IconEdit className="h-4 w-4" />
                     </Button>
