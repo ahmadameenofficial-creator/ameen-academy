@@ -98,6 +98,7 @@ export default async function LessonPage({ params }: Props) {
   return (
     <div className="flex flex-col">
       <VideoPlayer
+        key={lesson.id}
         lessonId={lesson.id}
         videoId={lesson.videoId}
         signedEmbedUrl={
@@ -112,6 +113,7 @@ export default async function LessonPage({ params }: Props) {
         }
         videoStatus={videoStatus}
         lastPosition={progress?.lastPosition || 0}
+        watchedSeconds={progress?.watchedSeconds || 0}
         isCompleted={progress?.isCompleted || false}
         userName={session.user.name || ""}
         isAdmin={session.user.role === "ADMIN"}

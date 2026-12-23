@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   IconPlayerPlay,
@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { useToast } from "@/components/ui/toast";
 import { apiPost, API } from "@/lib/api";
+import { useLessonTracking } from "@/hooks/use-lesson-tracking";
 
 interface VideoStatus {
   exists: boolean;
@@ -26,6 +27,7 @@ interface VideoPlayerProps {
   signedEmbedUrl: string | null;
   videoStatus: VideoStatus | null;
   lastPosition: number;
+  watchedSeconds: number;
   isCompleted: boolean;
   userName: string;
   isAdmin?: boolean;
@@ -37,6 +39,7 @@ export function VideoPlayer({
   signedEmbedUrl,
   videoStatus,
   lastPosition,
+  watchedSeconds,
   isCompleted: initialCompleted,
   isAdmin = false,
 }: VideoPlayerProps) {
@@ -59,9 +62,27 @@ export function VideoPlayer({
     setMarking(false);
   }, [lessonId, isCompleted, error, router]);
 
-  const embedUrl = signedEmbedUrl
-    ? `${signedEmbedUrl}&autoplay=false&preload=true${lastPosition > 0 ? `&t=${lastPosition}` : ""}`
-    : null;
+  // اللينك بيتثبّت أول ما يجهز: لو اتغيّر مع تحديث الصفحة الفيديو هيقف ويبدأ من جديد
+  const fixedUrl = useRef<string | null>(null);
+  if (!fixedUrl.current && signedEmbedUrl) {
+    const resume = lastPosition > 0 ? lastPosition : 0;
+    fixedUrl.current = signedEmbedUrl.includes("youtube")
+      ? `${signedEmbedUrl}&enablejsapi=1&playsinline=1${resume ? `&start=${resume}` : ""}`
+      : `${signedEmbedUrl}&autoplay=false&preload=true${resume ? `&t=${resume}` : ""}`;
+  }
+  const embedUrl = fixedUrl.current;
+
+  const iframe = useRef<HTMLIFrameElement>(null);
+  useLessonTracking(iframe, {
+    lessonId,
+    enabled: Boolean(videoId && embedUrl),
+    watchedBefore: watchedSeconds,
+    isCompleted,
+    onComplete: () => {
+      setIsCompleted(true);
+      router.refresh();
+    },
+  });
 
   // نحدد إيه اللي هنعرضه على حسب حالة الفيديو
   const renderVideoArea = () => {
@@ -70,6 +91,8 @@ export function VideoPlayer({
       return (
         <div className="relative aspect-video">
           <iframe
+            ref={iframe}
+            title="فيديو الدرس"
             src={embedUrl}
             className="w-full h-full"
             allow="accelerometer; gyroscope; autoplay; encrypted-media"
@@ -166,6 +189,7 @@ export function VideoPlayer({
           <IconCircleDashed className="h-5 w-5" />
         )}
         {isCompleted ? "مكتمل — اضغط عشان تلغي" : "علّم الدرس كمكتمل"}
+        {!isCompleted && embedUrl && <span className="text-xs font-normal text-zinc-400">(بيتعلّم لوحده لما تتفرج)</span>}
       </button>
     </div>
   );
