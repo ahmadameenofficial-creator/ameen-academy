@@ -119,7 +119,7 @@ export default async function CourseContentPage({ params }: Props) {
                           </span>
                         </div>
                         {lesson.duration > 0 && (
-                          <span className="text-xs text-muted-foreground">
+                          <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
                             {formatDuration(lesson.duration)}
                           </span>
                         )}

@@ -83,6 +83,7 @@ export async function PUT(req: Request, context: RouteContext) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidatePath("/sitemap.xml");
     revalidateTag(BLOG_FEED_CACHE_TAG);
 
     // أول مرة يتنشر فيها المقال (مش كل تعديل) — push لكل المشتركين
@@ -108,6 +109,7 @@ export async function DELETE(_req: Request, context: RouteContext) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidatePath("/sitemap.xml");
     revalidateTag(BLOG_FEED_CACHE_TAG);
 
     return NextResponse.json({ success: true });

@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { renderCampaignHtml, type CampaignContent } from "@/lib/campaign-email";
 import { emailsOff, emailToken } from "@/lib/comment-email-prefs";
 
-/** مقفول لحد ما أحمد يوافق على النص. true = يبدأ يبعت للي يسجّلوا بعد START_FROM */
-export const ONBOARDING_EMAILS_ON = false;
+/** أحمد وافق على النص يوم 23 ديسمبر 2026. false = يوقف كل إيميلات المتابعة */
+export const ONBOARDING_EMAILS_ON = true;
 /** اللي سجّلوا قبل كده مبيوصلهمش حاجة من هنا */
 const START_FROM = new Date("2026-12-24T00:00:00+02:00");
 

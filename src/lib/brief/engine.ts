@@ -3,6 +3,7 @@
 // بيركّب بريف احترافي من القوالب (مجاني/فوري)، ويستخدم Gemini عند الطلب مع fallback
 // =====================================================
 
+import { alignDiscount } from "@/lib/brief/discount";
 import type { BriefType, BriefLevel } from "@prisma/client";
 import {
   BUSINESSES,
@@ -264,7 +265,7 @@ export async function generateBrief(opts: GenerateOptions): Promise<GeneratedBri
       notes: persona.trait,
     },
     deliverables,
-    details: {
+    details: alignDiscount({
       goal,
       keyMessage,
       copy,
@@ -276,7 +277,7 @@ export async function generateBrief(opts: GenerateOptions): Promise<GeneratedBri
       moodKeywords,
       dos,
       donts,
-    },
+    }),
   };
 
   // نخزّن نسخ الـ AI الناجحة في المخزون عشان نعيد استخدامها ونوفّر كوتة

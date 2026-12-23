@@ -70,6 +70,7 @@ export async function POST(req: Request) {
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
+    revalidatePath("/sitemap.xml");
     revalidateTag(BLOG_FEED_CACHE_TAG);
 
     // اتنشر من أول لحظة؟ — push لكل المشتركين

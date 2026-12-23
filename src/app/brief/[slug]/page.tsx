@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/footer";
 import { BriefDisplay } from "@/components/brief/brief-display";
 import { BriefSolveSection, type SubmissionView } from "@/components/brief/brief-solve-section";
 import { BriefPrintButton } from "@/components/brief/brief-print-button";
+import { alignDiscount } from "@/lib/brief/discount";
 import { INDEXABLE_BRIEF } from "@/lib/brief/indexing";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
 import type { GeneratedBrief } from "@/lib/brief/engine";
@@ -95,14 +96,14 @@ export default async function BriefDetailPage({ params }: Props) {
     brandTone: brief.brandTone,
     constraints: brief.constraints as GeneratedBrief["constraints"],
     deliverables: brief.deliverables as GeneratedBrief["deliverables"],
-    details: (brief.details ?? {
+    details: alignDiscount((brief.details ?? {
       goal: "",
       keyMessage: "",
       mustInclude: [],
       moodKeywords: [],
       dos: [],
       donts: [],
-    }) as unknown as GeneratedBrief["details"],
+    }) as unknown as GeneratedBrief["details"]),
   };
 
   const submissions: SubmissionView[] = brief.submissions.map((s) => ({
