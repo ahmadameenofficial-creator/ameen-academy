@@ -13,6 +13,7 @@ import {
   IconArticle,
   IconPalette,
   IconBooks,
+  IconPhoto,
 } from "@tabler/icons-react";
 import { Logo } from "@/components/shared/logo";
 import { ROUTES } from "@/lib/constants";
@@ -27,7 +28,7 @@ const navLinks = [
   { href: ROUTES.mentorship, label: "المنتورشيب", icon: IconUsers },
   { href: ROUTES.blog, label: "المدونة", icon: IconArticle },
   { href: ROUTES.library, label: "المكتبة", icon: IconBooks },
-  { href: ROUTES.community, label: "المجتمع", icon: IconUsers },
+  { href: "/brief/gallery", label: "أعمال الطلبة", icon: IconPhoto },
 ];
 
 export function Navbar() {

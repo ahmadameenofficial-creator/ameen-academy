@@ -12,12 +12,20 @@ import { ROUTES } from "@/lib/constants";
 const footerLinks = {
   المنصة: [
     { href: ROUTES.courses, label: "الكورسات" },
-    { href: ROUTES.community, label: "المجتمع" },
+    { href: "/brief", label: "بريفات تصميم للتدريب" },
+    { href: "/brief/gallery", label: "أعمال الطلبة" },
+    { href: ROUTES.blog, label: "المدونة" },
+    { href: ROUTES.mentorship, label: "المنتورشيب" },
     { href: ROUTES.about, label: "عن الأكاديمية" },
   ],
   المساعدة: [
     { href: ROUTES.contact, label: "تواصل معنا" },
     { href: "/faq", label: "الأسئلة الشائعة" },
+  ],
+  "بريفات جاهزة": [
+    { href: "/brief/logo", label: "بريف لوجو" },
+    { href: "/brief/social-media", label: "بريف سوشيال ميديا" },
+    { href: "/brief/brand-identity", label: "بريف هوية بصرية" },
   ],
   قانوني: [
     { href: "/terms", label: "الشروط والأحكام" },
@@ -36,7 +44,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border bg-muted/30">
       <div className="container py-14">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-6">
           {/* Brand */}
           <div className="lg:col-span-2">
             <Logo />

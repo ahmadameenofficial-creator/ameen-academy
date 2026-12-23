@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { BRIEF_TYPES } from "@/lib/brief/constants";
 import { BriefGenerator } from "@/components/brief/brief-generator";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/brief/generate" },
 };
 
-export default function GenerateBriefPage() {
+export default async function GenerateBriefPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const { type } = await searchParams;
   return (
     <>
       <Navbar />
@@ -23,7 +25,7 @@ export default function GenerateBriefPage() {
             اختار نوع المشروع والمستوى، وهنطلّعلك بريف واقعي تتدرّب عليه زي عميل حقيقي.
           </p>
         </div>
-        <BriefGenerator />
+        <BriefGenerator initialType={BRIEF_TYPES.find((t) => t.value === type)?.value} />
       </main>
       <Footer />
     </>

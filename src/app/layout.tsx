@@ -3,7 +3,7 @@ import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { SITE_CONFIG } from "@/lib/constants";
 import { Providers } from "@/components/providers";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
-import { OrganizationSchema, WebsiteSchema } from "@/lib/structured-data";
+import { SiteSchema } from "@/lib/structured-data";
 import { ReferralCapture } from "@/components/referral-capture";
 import { PwaRegister } from "@/components/pwa-register";
 import { PushPrompt } from "@/components/shared/push-prompt";
@@ -32,34 +32,12 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_CONFIG.nameAr}`,
   },
   description:
-    "أكاديمية أمين — اتعلم المهارات اللي السوق محتاجها في 2026: تصميم جرافيك، ذكاء اصطناعي، فريلانس، ومهارات حديثة. كورسات عملية بالعربي من الصفر للاحتراف مع شهادة إتمام.",
+    "أكاديمية أمين — اتعلم تصميم جرافيك بالعربي من الصفر ببلاش: كورس من 33 درس، بريفات تتدرّب عليها، ومقالات عملية عن الفريلانس وأدوات الـAI.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "أكاديمية أمين",
   },
-  keywords: [
-    "كورسات اونلاين",
-    "تعلم مهارات جديدة",
-    "اتعلم وانت في البيت",
-    "كورسات جرافيك ديزاين",
-    "تعلم الذكاء الاصطناعي",
-    "كورس AI بالعربي",
-    "ازاي اجيب فلوس من الانترنت",
-    "شغل اونلاين",
-    "فريلانس مصر",
-    "مهارات مطلوبة 2026",
-    "كورس فوتوشوب",
-    "كورس الستريتور",
-    "أكاديمية أمين",
-    "Ameen Academy",
-    "كورسات تصميم اونلاين",
-    "دخل إضافي من الانترنت",
-    "تعلم من الصفر",
-    "كورسات عربي احترافية",
-    "شغل فريلانس بالدولار",
-    "مهارات المستقبل",
-  ],
   authors: [{ name: "أكاديمية أمين", url: SITE_CONFIG.url }],
   creator: "أكاديمية أمين",
   publisher: "أكاديمية أمين",
@@ -74,7 +52,7 @@ export const metadata: Metadata = {
     siteName: "أكاديمية أمين",
     images: [
       {
-        url: "/opengraph-image",
+        url: "/opengraph-image.png",
         width: 1200,
         height: 630,
         alt: "أكاديمية أمين — اتعلم مهارات تجيبلك فلوس",
@@ -86,8 +64,7 @@ export const metadata: Metadata = {
     title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2026",
     description:
       "كورسات تصميم، AI، فريلانس بالعربي. من الصفر للاحتراف مع شهادة إتمام.",
-    creator: "@ameen_academy",
-    images: ["/opengraph-image"],
+    images: ["/opengraph-image.png"],
   },
   robots: {
     index: true,
@@ -127,9 +104,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        {/* JSON-LD: Organization + Website */}
-        <OrganizationSchema />
-        <WebsiteSchema />
+        <SiteSchema />
         {/* حدث تثبيت التطبيق ممكن يحصل قبل ما React يشتغل، فبنمسكه بدري */}
         <script
           dangerouslySetInnerHTML={{

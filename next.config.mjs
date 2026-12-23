@@ -24,7 +24,7 @@ const nextConfig = {
       ...["/workshop", "/courses/workshop-ameen-2026", "/courses/workshop-ameen-2026/:path*", "/refund"].map((source) => ({
         source,
         destination: "/free",
-        permanent: false,
+        permanent: true,
       })),
     ];
   },

@@ -6,6 +6,8 @@ import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { sendWelcomeEmail } from "@/lib/email";
 import { referralService } from "@/lib/services";
 
+const REGISTER_LOG = "#register";
+
 export async function POST(req: Request) {
   // Rate limit بالـ IP
   const ip = req.headers.get("x-forwarded-for") || "unknown";
@@ -31,6 +33,16 @@ export async function POST(req: Request) {
     const { name, email, phone, password } = result.data;
     const normalizedEmail = email.toLowerCase().trim();
     const normalizedPhone = phone.replace(/\s|-/g, "").trim();
+
+    // حد مشترك بين كل السيرفرات. 15 في الساعة لأن شركات الموبايل بتدّي ناس كتير نفس الـ IP
+    const ipAddress = ip.split(",")[0].trim().slice(0, 64);
+    const recent = await prisma.loginAttempt.count({
+      where: { ipAddress, email: REGISTER_LOG, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+    });
+    if (recent >= 15) {
+      return NextResponse.json({ error: "اتعمل حسابات كتير من نفس الشبكة، جرّب بعد ساعة" }, { status: 429 });
+    }
+    await prisma.loginAttempt.create({ data: { email: REGISTER_LOG, ipAddress, success: true } });
 
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },

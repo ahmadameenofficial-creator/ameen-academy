@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
-import { BreadcrumbSchema, FaqSchema } from "@/lib/structured-data";
+import { BreadcrumbSchema, FaqSchema, PERSON_ID } from "@/lib/structured-data";
+import { renderContent } from "@/lib/blog-render";
 import { articleFaqs, articleHeadings } from "@/lib/blog-seo";
 import { SITE_CONFIG } from "@/lib/constants";
 import { ReadingProgress } from "@/components/blog/reading-progress";
@@ -116,7 +117,9 @@ function ArticleSchema({
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
-    author: { "@type": "Person", name: post.author.name },
+    author: /^(أحمد|احمد) (أمين|امين)$|^Ah?[mh]+[ea]d Ameen$/i.test(post.author.name.trim())
+      ? { "@type": "Person", "@id": PERSON_ID, name: "أحمد أمين", url: `${SITE_CONFIG.url}/about` }
+      : { "@type": "Person", name: post.author.name },
     publisher: {
       "@type": "EducationalOrganization",
       name: "أكاديمية أمين",
@@ -135,119 +138,6 @@ function ArticleSchema({
       dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
-}
-
-function renderContent(content: string) {
-  const lines = content.split("\n");
-  let inList = false;
-  let listType = "ul" as string;
-
-  const html = lines
-    .map((line, i) => {
-      const trimmed = line.trim();
-
-      // بداية أو نهاية قائمة
-      const isBullet = trimmed.startsWith("- ") || trimmed.startsWith("* ");
-      const isOrdered = /^\d+\.\s/.test(trimmed);
-      const isListItem = isBullet || isOrdered;
-
-      let prefix = "";
-      let suffix = "";
-
-      if (isListItem && !inList) {
-        listType = isOrdered ? "ol" : "ul";
-        prefix = listType === "ol" ? '<ol class="list-decimal pr-6 space-y-2 my-4">' : '<ul class="list-disc pr-6 space-y-2 my-4">';
-        inList = true;
-      } else if (!isListItem && inList) {
-        suffix = listType === "ol" ? "</ol>" : "</ul>";
-        inList = false;
-      }
-
-      // Headings
-      if (trimmed.startsWith("### ")) {
-        const text = applyInline(trimmed.slice(4));
-        return `${suffix}<h3 class="text-lg md:text-xl font-bold text-foreground mt-10 mb-4">${text}</h3>`;
-      }
-      if (trimmed.startsWith("## ")) {
-        const text = applyInline(trimmed.slice(3));
-        return `${suffix}<h2 id="h-${i}" class="scroll-mt-24 text-xl md:text-2xl font-bold text-foreground mt-12 mb-5 pb-3 border-b border-border">${text}</h2>`;
-      }
-      if (trimmed.startsWith("# ")) {
-        const text = applyInline(trimmed.slice(2));
-        return `${suffix}<h1 class="text-2xl md:text-3xl font-bold text-foreground mt-12 mb-6">${text}</h1>`;
-      }
-
-      // Blockquote
-      if (trimmed.startsWith("> ")) {
-        const text = applyInline(trimmed.slice(2));
-        return `${suffix}<blockquote class="border-r-4 border-brand-500 pr-4 my-6 text-muted-foreground italic">${text}</blockquote>`;
-      }
-
-      // Horizontal rule
-      if (trimmed === "---" || trimmed === "***") {
-        return `${suffix}<hr class="my-8 border-border" />`;
-      }
-
-      // List items
-      if (isBullet) {
-        const text = applyInline(trimmed.slice(2));
-        return `${prefix}<li class="text-muted-foreground leading-relaxed">${text}</li>`;
-      }
-      if (isOrdered) {
-        const text = applyInline(trimmed.replace(/^\d+\.\s/, ""));
-        return `${prefix}<li class="text-muted-foreground leading-relaxed">${text}</li>`;
-      }
-
-      // Empty line
-      if (trimmed === "") {
-        return suffix || "<br/>";
-      }
-
-      // Paragraph
-      const text = applyInline(trimmed);
-      return `${suffix}<p class="text-muted-foreground leading-[1.9] mb-4 text-base md:text-lg">${text}</p>`;
-    })
-    .join("\n");
-
-  // لو كان فيه قائمة مفتوحة في الآخر
-  const closingTag = inList ? (listType === "ol" ? "</ol>" : "</ul>") : "";
-  return html + closingTag;
-}
-
-/** تنظيف HTML خطير — حماية من XSS */
-function escapeHtml(str: string) {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-/** التأكد إن الرابط آمن (مفيش javascript:) */
-function sanitizeUrl(url: string) {
-  const trimmed = url.trim().toLowerCase();
-  if (trimmed.startsWith("javascript:") || trimmed.startsWith("data:") || trimmed.startsWith("vbscript:")) {
-    return "#";
-  }
-  return url;
-}
-
-function applyInline(text: string) {
-  // تنظيف HTML أولاً — قبل أي تحويل
-  text = escapeHtml(text);
-  // Bold
-  text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-semibold">$1</strong>');
-  // Italic
-  text = text.replace(/\*(.*?)\*/g, "<em>$1</em>");
-  // Inline code
-  text = text.replace(/`(.*?)`/g, '<code class="bg-muted px-1.5 py-0.5 rounded text-sm text-brand-600 font-mono">$1</code>');
-  // Links — مع sanitize URL
-  text = text.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_match, label, url) => `<a href="${sanitizeUrl(url)}" rel="noopener noreferrer" class="text-brand-600 underline underline-offset-2 hover:text-brand-700 transition-colors">${label}</a>`
-  );
-  return text;
 }
 
 export default async function BlogPostPage({ params }: Props) {

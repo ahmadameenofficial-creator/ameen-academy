@@ -14,15 +14,16 @@ import { enrollmentService } from "@/lib/services";
 import { enrollmentsDb, usersDb } from "@/lib/db";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { FaqSchema } from "@/lib/structured-data";
 import { ClaimFreeButton } from "./claim-button";
 import { FadeIn, StaggerContainer, StaggerItem, FloatOnHover } from "./_components/fade-in";
 import { FloatingOrbs, PulseDot } from "./_components/floating-orbs";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/free" },
-  title: "الكورس المجاني | من صفر لأول شغلانة تصميم — خريطة طريق 2026",
+  title: "كورس جرافيك مجاني من الصفر لأول شغلانة",
   description:
-    "33 درس قصير مجاني هتفهّمك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة، وإزاي تمشي على خريطة طريق واضحة توصلك لأول شغلانة وفلوس حقيقية. زكاة علم — مجاني للأبد.",
+    "كورس تصميم جرافيك مجاني بالعامية: 33 درس قصير في 3 ساعات، من الأساسيات لأدوات الـAI والتسعير وأول عميل، ومعاه شهادة وبريفات تتدرّب عليها.",
 };
 
 const outcomes = [
@@ -44,6 +45,14 @@ const outcomes = [
   },
 ];
 
+const faqs = [
+  { q: "الكورس مجاني فعلاً ولا فيه دفع بعدين؟", a: "مجاني بالكامل. الـ33 درس والشهادة من غير أي دفع ومن غير كارت بنك." },
+  { q: "محتاج خبرة أو برامج معينة؟", a: "لأ. الكورس بيبدأ من الصفر، وجزء كبير من التطبيق على أدوات ليها نسخة مجانية زي Canva." },
+  { q: "الكورس مدته قد إيه؟", a: "حوالي 3 ساعات متقسمة على 33 درس قصير في 4 مجموعات. تقدر تخلصه في أسبوع بنص ساعة في اليوم." },
+  { q: "هاخد شهادة؟", a: "أيوه. لما تتفرج على كل الدروس بتاخد شهادة إتمام باسمك." },
+  { q: "هعرف أشتغل بعده؟", a: "هتعرف الأساسيات وإزاي تسعّر وتوصل لأول عميل. الشغل نفسه محتاج تمرين وبورتفوليو، وعشان كده بعد كل مجموعة فيه بريف تطبّق عليه." },
+];
+
 export default async function FreeCoursePage() {
   const session = await auth();
   const course = await enrollmentService.getFreeCourse();
@@ -60,6 +69,7 @@ export default async function FreeCoursePage() {
 
   return (
     <>
+      <FaqSchema faqs={faqs} />
       <Navbar />
       <main className="flex-1">
         {/* ============ HERO ============ */}
@@ -72,12 +82,12 @@ export default async function FreeCoursePage() {
 
           <div className="container relative max-w-2xl text-center px-4">
             {/* Badge */}
-            <FadeIn direction="scale" duration={0.5}>
+            <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50/80 backdrop-blur-sm px-4 py-1.5 text-xs md:text-sm font-medium text-brand-700">
                 <IconGift className="size-3.5 md:size-4" />
                 زكاة علم — مجاني للأبد
               </div>
-            </FadeIn>
+            </div>
 
             {/* Title */}
             <div>
@@ -101,35 +111,34 @@ export default async function FreeCoursePage() {
             </div>
 
             {/* Price contrast */}
-            <FadeIn delay={0.45} direction="scale">
+            <div>
               <div className="mt-7 flex items-center justify-center gap-3">
                 <span className="text-3xl md:text-4xl font-black text-foreground">
                   0 جنيه
                 </span>
               </div>
-            </FadeIn>
+            </div>
 
             {/* Available badge */}
-            <FadeIn delay={0.55}>
+            <div>
               <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 backdrop-blur-sm px-3.5 py-1.5 text-xs md:text-sm font-medium text-emerald-700">
                 <PulseDot color="emerald" />
-                متاح دلوقتي — ابدأ في ثانية
+                متاح دلوقتي
               </div>
-            </FadeIn>
+            </div>
 
             {/* PRIMARY CTA */}
             {course && (
-              <FadeIn delay={0.65} direction="scale">
+              <div>
                 <div className="mt-8">
                   <ClaimFreeButton
                     isLoggedIn={Boolean(session?.user)}
                     alreadyEnrolled={alreadyEnrolled}
-                    slug={course.slug}
                     hasPhone={hasPhone}
                     userName={userName}
                   />
                 </div>
-              </FadeIn>
+              </div>
             )}
           </div>
         </section>
@@ -174,7 +183,7 @@ export default async function FreeCoursePage() {
             <FadeIn direction="up">
               <FloatOnHover>
                 <Link
-                  href="/community"
+                  href="/brief/gallery"
                   className="group relative block overflow-hidden rounded-3xl border border-brand-200 bg-gradient-to-br from-brand-50 via-white to-brand-50/50 p-5 md:p-7 transition-all hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/10"
                 >
                   <div
@@ -194,16 +203,16 @@ export default async function FreeCoursePage() {
                       </div>
 
                       <h3 className="text-base md:text-lg font-bold text-foreground leading-snug mb-2">
-                        ادخل المجتمع وشاركنا رأيك وتطوّرك
+                        شوف شغل الطلبة وارفع شغلك
                       </h3>
 
                       <p className="text-sm md:text-base text-muted-foreground leading-[1.7] mb-3">
-                        مش هتتعلّم لوحدك. ناس بدأت زيّك بالظبط، تسأل وترد،
-                        تشارك شغلك، وتشوف غيرك ماشي ازاي.
+                        مش هتتعلّم لوحدك. ارفع تصميمك في معرض أعمال الطلبة،
+                        وخد رأي أحمد أمين وباقي الطلبة عليه.
                       </p>
 
                       <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 group-hover:gap-2 transition-all">
-                        ادخل المجتمع
+                        افتح المعرض
                         <IconArrowLeft className="size-4 group-hover:-translate-x-0.5 transition-transform" />
                       </span>
                     </div>
@@ -211,6 +220,18 @@ export default async function FreeCoursePage() {
                 </Link>
               </FloatOnHover>
             </FadeIn>
+          </div>
+        </section>
+
+        <section className="pb-12 md:pb-16">
+          <div className="container max-w-2xl px-4">
+            <h2 className="text-2xl font-bold text-foreground">أسئلة قبل ما تبدأ</h2>
+            {faqs.map((faq) => (
+              <div key={faq.q} className="mt-5">
+                <h3 className="font-bold text-foreground">{faq.q}</h3>
+                <p className="mt-1 leading-8 text-muted-foreground">{faq.a}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -225,7 +246,6 @@ export default async function FreeCoursePage() {
                 <ClaimFreeButton
                   isLoggedIn={Boolean(session?.user)}
                   alreadyEnrolled={alreadyEnrolled}
-                  slug={course.slug}
                   hasPhone={hasPhone}
                   userName={userName}
                 />

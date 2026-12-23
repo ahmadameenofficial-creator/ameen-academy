@@ -34,13 +34,13 @@ export default async function DashboardPage() {
           <CardContent className="p-10 text-center">
             <IconBook className="h-14 w-14 text-muted-foreground/30 mx-auto mb-4" />
             <h2 className="text-lg font-semibold text-foreground">
-              لسه ما اشتركتش في أي كورس
+              لسه مبدأتش الكورس المجاني
             </h2>
             <p className="text-muted-foreground mt-2 mb-6">
-              اكتشف الكورسات المتاحة وابدأ رحلة التعلّم
+              33 درس قصير، وأول درس دقيقة واحدة
             </p>
             <Button variant="gradient" asChild>
-              <Link href="/courses">تصفّح الكورسات</Link>
+              <a href="/start">ابدأ أول درس</a>
             </Button>
           </CardContent>
         </Card>

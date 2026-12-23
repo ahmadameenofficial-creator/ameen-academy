@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 import { VideoPlayer } from "./video-player";
 import { LessonNav } from "./lesson-nav";
+import { MentorshipCard, ModuleTask } from "@/components/dashboard/next-step-cards";
 
 interface Props {
   params: Promise<{ slug: string; lessonId: string }>;
@@ -64,6 +65,7 @@ export default async function LessonPage({ params }: Props) {
         modules: {
           orderBy: { order: "asc" },
           select: {
+            title: true,
             lessons: {
               orderBy: { order: "asc" },
               select: { id: true, title: true },
@@ -89,6 +91,9 @@ export default async function LessonPage({ params }: Props) {
     : lesson.videoId
       ? await getVideoStatus(lesson.videoId)
       : null;
+
+  // آخر درس في المجموعة: وقت التطبيق على بريف
+  const moduleIndex = course.modules.findIndex((m) => m.lessons.at(-1)?.id === lessonId);
 
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const currentIndex = allLessons.findIndex((l) => l.id === lessonId);
@@ -126,6 +131,9 @@ export default async function LessonPage({ params }: Props) {
             <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{lesson.description}</p>
           )}
         </div>
+
+        {moduleIndex >= 0 && <ModuleTask index={moduleIndex} title={course.modules[moduleIndex].title} />}
+        {!nextLesson && <MentorshipCard />}
 
         <LessonNav
           slug={slug}

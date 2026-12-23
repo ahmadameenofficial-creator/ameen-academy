@@ -3,7 +3,7 @@
 import Script from "next/script";
 
 // رقم القياس علني (بيظهر في كود أي صفحة). التجربة المحلية مبتتسجلش
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || (process.env.NODE_ENV === "production" ? "G-RYKVFXVKNK" : undefined);
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || (process.env.NODE_ENV === "production" ? "G-9G7FLHHPMH" : undefined);
 
 // لو مفيش GA ID — مش بنحمّل أي حاجة
 export function GoogleAnalytics() {

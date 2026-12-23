@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/shared/logo";
 import { GoogleButton } from "@/components/auth/google-button";
+import { safePath } from "@/lib/safe-path";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 
 export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = safePath(searchParams.get("callbackUrl"), "/dashboard");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -155,7 +156,7 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
 
       <p className="text-center text-sm text-muted-foreground">
         مش عندك حساب؟{" "}
-        <Link href="/register" className="font-medium text-brand-600 hover:underline">
+        <Link href={`/register${searchParams.get("callbackUrl") ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`} className="font-medium text-brand-600 hover:underline">
           سجّل دلوقتي
         </Link>
       </p>

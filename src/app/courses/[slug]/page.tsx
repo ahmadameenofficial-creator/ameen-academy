@@ -72,11 +72,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!course) return { title: "كورس مش موجود" };
 
   const description = course.shortDescription || course.description.slice(0, 160);
-  const priceEGP = `${(course.price / 100).toLocaleString()} جنيه`;
+  const priceText = course.price === 0 ? "مجاني" : `${(course.price / 100).toLocaleString()} جنيه`;
 
   return {
     title: course.title,
-    description: `${description} | ${priceEGP} | ${course.category}`,
+    description: `${description} | ${priceText} | ${course.category}`,
     alternates: {
       canonical: `/courses/${slug}`,
     },
@@ -153,17 +153,14 @@ export default async function CourseDetailsPage({ params }: Props) {
         slug={slug}
         thumbnail={course.thumbnail}
         price={course.price}
-        comparePrice={course.comparePrice}
         duration={course.duration}
-        totalLessons={totalLessons}
         rating={avgRating}
         ratingCount={course._count.ratings}
-        enrollmentCount={course._count.enrollments}
-        instructorName={course.instructor.name}
         category={course.category}
         level={course.level}
         publishedAt={course.publishedAt}
         updatedAt={course.updatedAt}
+        sections={course.modules}
       />
       <BreadcrumbSchema
         items={[
@@ -465,7 +462,7 @@ export default async function CourseDetailsPage({ params }: Props) {
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-baseline gap-2">
               <span className="text-xl font-bold text-brand-600">
-                {formatPrice(course.price)}
+                {(course.price === 0 ? "مجاني" : formatPrice(course.price))}
               </span>
               {course.comparePrice && (
                 <span className="text-sm text-muted-foreground line-through">
@@ -523,7 +520,7 @@ function PricingCard({
         <div>
           <div className="flex items-baseline gap-3">
             <span className="text-4xl font-bold text-foreground">
-              {formatPrice(course.price)}
+              {(course.price === 0 ? "مجاني" : formatPrice(course.price))}
             </span>
             {course.comparePrice && (
               <span className="text-lg text-muted-foreground line-through">

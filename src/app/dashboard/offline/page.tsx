@@ -9,7 +9,7 @@ import { MyGroup } from "@/components/offline/my-group";
 export const revalidate = 0;
 
 export const metadata = {
-  title: "مجموعتي — أكاديمية أمين",
+  title: "مجموعتي",
 };
 
 export default async function DashboardOfflinePage() {

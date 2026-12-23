@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingIndexNow } from "@/lib/indexnow";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { BLOG_FEED_CACHE_TAG } from "@/lib/blog-topics";
 import { prisma } from "@/lib/prisma";
@@ -75,6 +76,8 @@ export async function POST(req: Request) {
     if (post.isPublished) {
       broadcastNewArticle(post.title, post.slug).catch(() => {});
     }
+
+    if (post.isPublished) after(() => pingIndexNow([`/blog/${encodeURIComponent(post.slug)}`, "/blog"]));
 
     return NextResponse.json(post);
   } catch {

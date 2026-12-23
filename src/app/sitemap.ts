@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { INDEXABLE_BRIEF } from "@/lib/brief/indexing";
 
 export const revalidate = 3600;
 
@@ -33,9 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${BASE_URL}/community`,
-      changeFrequency: "daily",
-      priority: 0.7,
+      url: `${BASE_URL}/library`,
+      changeFrequency: "monthly",
+      priority: 0.6,
     },
     {
       url: `${BASE_URL}/about`,
@@ -70,6 +71,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.8,
     },
+    ...["logo", "social-media", "brand-identity"].map((topic) => ({
+      url: `${BASE_URL}/brief/${topic}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+    })),
     {
       url: `${BASE_URL}/brief/explore`,
       changeFrequency: "daily",
@@ -97,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true },
     }),
     prisma.brief.findMany({
-      where: { isPublished: true },
+      where: INDEXABLE_BRIEF,
       select: { slug: true, updatedAt: true },
       orderBy: { createdAt: "desc" },
       take: 5000,
@@ -126,7 +132,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const briefPages: MetadataRoute.Sitemap = briefs.map((brief) => ({
-    url: `${BASE_URL}/brief/${brief.slug}`,
+    url: `${BASE_URL}/brief/${encodeURIComponent(brief.slug)}`,
     lastModified: brief.updatedAt,
     changeFrequency: "weekly" as const,
     priority: 0.7,

@@ -6,16 +6,17 @@ import { courseService } from "@/lib/services";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "كورسات تعلمك مهارات تجيبلك فلوس",
+  title: "كورس تصميم جرافيك مجاني بالعربي من الصفر",
   description:
-    "تصفّح كورسات أكاديمية أمين — تصميم جرافيك، ذكاء اصطناعي، فريلانس، ومهارات مطلوبة في سوق العمل 2026. كورسات عملية بالعربي مع شهادة إتمام ووصول مدى الحياة.",
+    "كورس تصميم جرافيك مجاني بالعامية المصرية: 33 درس قصير من الأساسيات لأدوات الـAI والتسعير وأول عميل، وفي الآخر شهادة إتمام.",
   alternates: {
     canonical: "/courses",
   },
   openGraph: {
-    title: "كورسات مهارات مطلوبة في 2026 | أكاديمية أمين",
+    title: "كورس تصميم جرافيك مجاني بالعربي من الصفر",
     description: "اتعلم المهارات اللي السوق محتاجها وابدأ اكسب منها",
     type: "website",
+    images: ["/opengraph-image.png"],
   },
 };
 import { formatPrice, formatDuration, getLevelLabel } from "@/lib/format";
@@ -36,9 +37,7 @@ export default async function CoursesPage() {
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-b from-brand-50 to-background py-12 md:py-16">
         <div className="container mx-auto px-4 text-center">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground">
-            الكورسات
-          </h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">كورس تصميم جرافيك مجاني بالعربي</h1>
           <p className="mt-3 text-muted-foreground max-w-lg mx-auto">
             مهارة عملية تكسب منها فعلاً — من الصفر، بالعربي، وانت قاعد في بيتك.
           </p>
@@ -134,7 +133,7 @@ export default async function CoursesPage() {
                             </span>
                           )}
                           <span className="font-bold text-brand-600">
-                            {formatPrice(course.price)}
+                            {course.price === 0 ? "مجاني" : formatPrice(course.price)}
                           </span>
                         </div>
                       </div>

@@ -44,6 +44,15 @@ async function reserve(userId: string) {
   });
 }
 
+/** المحاولة اللي فشلت متتحسبش على الطالب. الحد العام بيفضل محسوب لأنه بيحمي تكلفة الـ AI */
+async function refund(userId: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  await prisma.$executeRaw`
+    UPDATE "BriefGenerationQuota" SET "count" = "count" - 1
+    WHERE "key" = ${"user:" + userId} AND "day" = ${day} AND "count" > 0
+  `.catch(() => {});
+}
+
 export async function POST(req: Request) {
   const input = schema.safeParse(await req.json().catch(() => null));
   if (!input.success) return badRequest("راجع النوع والمستوى وبيانات البريف.");
@@ -62,6 +71,7 @@ export async function POST(req: Request) {
     const brief = await generateFreshBrief({ type, level, category, market: market && markets[market], recent, recentBriefs });
     return NextResponse.json({ brief }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (phase === "provider") await refund(userId);
     if (error instanceof QuotaExceeded)
       return NextResponse.json({ error: "وصلنا لحد التوليد النهارده. جرّب بكرة أو اختار تمرين سريع." }, { status: 429 });
     if (error instanceof FreshBriefError) {

@@ -3,11 +3,13 @@ export const SITE_CONFIG = {
   nameAr: "أكاديمية أمين",
   description: "اتعلم المهارات اللي هتجيبلك فلوس في 2026 — تصميم، AI، فريلانس، ومهارات حديثة مطلوبة في سوق العمل",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  ogImage: "/og-image.png",
+  ogImage: "/opengraph-image.png",
   links: {
-    facebook: "https://facebook.com/ameenacademy",
-    youtube: "https://youtube.com/@ameenacademy",
-    twitter: "https://twitter.com/ameenacademy",
+    // حسابات أحمد أمين الحقيقية بس. أي لينك هنا بيقول لجوجل "الحساب ده إحنا"
+    youtube: "https://www.youtube.com/channel/UCdL6IwwVgdND-0fGwHZay_Q",
+    instagram: "https://www.instagram.com/Ahmadameenofficial",
+    linkedin: "https://www.linkedin.com/in/ahmad-ameen/",
+    portfolio: "https://www.ahmadameen.space/portfolio",
   },
 } as const;
 

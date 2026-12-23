@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingIndexNow } from "@/lib/indexnow";
 import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -88,6 +89,8 @@ export async function PUT(req: Request, context: RouteContext) {
     if (data.isPublished && !existing.publishedAt) {
       broadcastNewArticle(post.title, post.slug).catch(() => {});
     }
+
+    if (post.isPublished) after(() => pingIndexNow([`/blog/${encodeURIComponent(post.slug)}`, "/blog"]));
 
     return NextResponse.json(post);
   } catch {

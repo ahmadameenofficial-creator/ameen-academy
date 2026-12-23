@@ -8,7 +8,7 @@ import {
   IconLogout,
   IconHome,
   IconShield,
-  IconUsers,
+  IconPhoto,
   IconUser,
   IconGift,
   IconSchool,
@@ -44,7 +44,7 @@ export default async function DashboardLayout({
               {hasOfflineGroup && (
                 <NavLink href="/dashboard/offline" icon={IconSchool} label="مجموعتي" />
               )}
-              <NavLink href="/community" icon={IconUsers} label="المجتمع" />
+              <NavLink href="/brief/gallery" icon={IconPhoto} label="أعمال الطلبة" />
               <NavLink href="/dashboard/referrals" icon={IconGift} label="اربح معانا" />
               <NavLink href="/dashboard/profile" icon={IconUser} label="حسابي" />
               {isAdmin && (
@@ -84,7 +84,7 @@ export default async function DashboardLayout({
             {hasOfflineGroup && (
               <NavLink href="/dashboard/offline" icon={IconSchool} label="مجموعتي" mobile />
             )}
-            <NavLink href="/community" icon={IconUsers} label="المجتمع" mobile />
+            <NavLink href="/brief/gallery" icon={IconPhoto} label="أعمال الطلبة" mobile />
             <NavLink href="/dashboard/referrals" icon={IconGift} label="اربح معانا" mobile />
             <NavLink href="/dashboard/profile" icon={IconUser} label="حسابي" mobile />
             {isAdmin && (

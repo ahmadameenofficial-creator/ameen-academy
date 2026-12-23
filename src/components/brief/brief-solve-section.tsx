@@ -18,6 +18,7 @@ import {
   IconUserStar,
 } from "@tabler/icons-react";
 import { offerPush } from "@/components/shared/push-prompt";
+import { MentorshipCard } from "@/components/dashboard/next-step-cards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, getInitials, formatDate } from "@/lib/utils";
@@ -371,6 +372,8 @@ function SubmissionCard({
             )}
           </div>
         )}
+
+        {isOwner && aiFeedback && <MentorshipCard compact />}
 
         {/* زر طلب فيدباك AI — لصاحب الحل بس ولو لسه مفيش فيدباك */}
         {isOwner && !aiFeedback && (

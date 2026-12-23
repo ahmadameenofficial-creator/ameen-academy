@@ -12,10 +12,10 @@ import {
   IconTrophy,
   IconArrowLeft,
 } from "@tabler/icons-react";
-import { PersonSchema, BreadcrumbSchema } from "@/lib/structured-data";
+import { AboutSchema, BreadcrumbSchema } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
-  title: "عن أكاديمية أمين",
+  title: "مين أحمد أمين وليه عمل الأكاديمية",
   description:
     "تعرف على أكاديمية أمين — منصة تعليمية مصرية بتعلّمك المهارات اللي السوق محتاجها فعلاً: تصميم، ذكاء اصطناعي، وفريلانس، بأسلوب عملي يأهّلك تكسب من شغلك.",
   alternates: { canonical: "/about" },
@@ -47,7 +47,7 @@ const values = [
 export default function AboutPage() {
   return (
     <>
-      <PersonSchema />
+      <AboutSchema />
       <BreadcrumbSchema
         items={[
           { name: "الرئيسية", url: "https://ameen.academy" },

@@ -12,7 +12,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata: Metadata = {
-  title: "معرض أعمال الطلبة | أكاديمية أمين",
+  title: "معرض أعمال الطلبة: تصميمات لوجو وسوشيال وهوية",
   description: "شوف تصميمات المصممين المنشورة وحلولهم لنفس البريف.",
   alternates: { canonical: "/brief/gallery" },
 };

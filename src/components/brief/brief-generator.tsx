@@ -13,9 +13,9 @@ import type { GeneratedBrief } from "@/lib/brief/engine";
 import type { RecentBriefFingerprint } from "@/lib/brief/fresh";
 import type { BriefType, BriefLevel } from "@prisma/client";
 
-export function BriefGenerator() {
+export function BriefGenerator({ initialType = "LOGO" }: { initialType?: BriefType }) {
   const router = useRouter();
-  const [type, setType] = useState<BriefType>("LOGO");
+  const [type, setType] = useState<BriefType>(initialType);
   const [level, setLevel] = useState<BriefLevel>("BEGINNER");
   const [category, setCategory] = useState("");
   const [market, setMarket] = useState("");

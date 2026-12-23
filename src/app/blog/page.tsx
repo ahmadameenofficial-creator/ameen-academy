@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     title: "مدونة أكاديمية أمين",
     description: "تحديثات الأدوات وتجارب تصميم تقدر تطبقها.",
     type: "website",
+    images: ["/opengraph-image.png"],
   },
 };
 

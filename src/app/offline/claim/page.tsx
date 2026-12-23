@@ -9,7 +9,7 @@ import { ClaimCard } from "@/components/offline/claim-card";
 import { IconLink, IconAlertCircle } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
-  title: "اربط حسابك بمجموعتك — أكاديمية أمين",
+  title: "اربط حسابك بمجموعتك",
   robots: { index: false },
 };
 

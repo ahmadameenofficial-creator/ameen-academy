@@ -11,7 +11,6 @@ import { PhoneGateModal } from "@/components/free-course/phone-gate-modal";
 interface ClaimButtonProps {
   isLoggedIn: boolean;
   alreadyEnrolled: boolean;
-  slug: string;
   /** عند المستخدم رقم واتساب محفوظ؟ (مستخدمي جوجل ممكن مايكونش عندهم) */
   hasPhone?: boolean;
   /** اسم المستخدم — محتاجينه لو هنطلب الرقم */
@@ -21,7 +20,6 @@ interface ClaimButtonProps {
 export function ClaimFreeButton({
   isLoggedIn,
   alreadyEnrolled,
-  slug,
   hasPhone = false,
   userName = "",
 }: ClaimButtonProps) {
@@ -34,7 +32,7 @@ export function ClaimFreeButton({
   if (alreadyEnrolled) {
     return (
       <Button asChild variant="gradient" size="xl" className="w-full sm:w-auto">
-        <a href={`/dashboard/courses/${slug}`}>
+        <a href="/start">
           كمّل الكورس
           <IconArrowLeft className="size-5" />
         </a>
@@ -45,7 +43,7 @@ export function ClaimFreeButton({
   function handleClick() {
     // التسجيل مرة واحدة هو البوابة — لو مش مسجّل ودّيه يسجّل ويرجع
     if (!isLoggedIn) {
-      router.push("/register?callbackUrl=/free");
+      router.push("/register?callbackUrl=/start");
       return;
     }
     // مسجّل بس ملوش رقم (غالباً دخل بجوجل) → خد رقمه الأول
@@ -64,8 +62,8 @@ export function ClaimFreeButton({
   async function proceedToClaim() {
     setLoading(true);
     try {
-      const { slug: courseSlug } = await apiPost<{ slug: string }>(API.enrollments.free, {});
-      router.push(`/dashboard/courses/${courseSlug}`);
+      await apiPost(API.enrollments.free, {});
+      window.location.assign("/start");
     } catch (e) {
       error(e instanceof ApiError ? e.message : "حصل مشكلة، جرّب تاني");
       setLoading(false);

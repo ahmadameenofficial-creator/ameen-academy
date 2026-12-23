@@ -5,7 +5,7 @@ import { LibraryHero } from "@/components/library/library-hero";
 import { LibraryGrid } from "@/components/library/library-grid";
 
 export const metadata: Metadata = {
-  title: "مكتبة كتب التصميم — أقوى كتب الجرافيك والإبداع | أكاديمية أمين",
+  title: "مكتبة كتب التصميم — أقوى كتب الجرافيك والإبداع",
   description:
     "مكتبة مختارة لأقوى كتب الجرافيك ديزاين والإبداع: تايبوجرافي، هوية، جريد، ألوان — بملخص عربي و«ليه تقراه» لكل كتاب. فيها كتب مجانية تقراها دلوقتي وترشيحات تستاهل.",
   alternates: {
@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     title: "مكتبة كتب التصميم | أكاديمية أمين",
     description: "أقوى كتب الجرافيك ديزاين والإبداع بملخص عربي لكل كتاب.",
     type: "website",
+    images: ["/opengraph-image.png"],
   },
 };
 

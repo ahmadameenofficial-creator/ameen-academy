@@ -5,133 +5,87 @@ import { SITE_CONFIG } from "./constants";
 
 const BASE_URL = SITE_CONFIG.url;
 
-// ============ Organization Schema ============
-export function OrganizationSchema() {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    name: "Ameen Academy",
-    alternateName: "أكاديمية أمين",
-    url: BASE_URL,
-    logo: `${BASE_URL}/images/icon-512.png`,
-    description: "منصة تعليمية عربية تعلمك المهارات اللي تجيبلك فلوس — تصميم جرافيك، ذكاء اصطناعي، فريلانس، ومهارات حديثة مطلوبة في سوق العمل 2026",
-    foundingDate: "2026",
-    founder: {
-      "@type": "Person",
-      name: "أحمد أمين",
-      jobTitle: "مصمم جرافيك ومؤسس أكاديمية أمين",
-      sameAs: [
-        SITE_CONFIG.links.facebook,
-        SITE_CONFIG.links.youtube,
-        SITE_CONFIG.links.twitter,
-      ],
-    },
-    knowsAbout: [
-      "تصميم جرافيك",
-      "الذكاء الاصطناعي",
-      "العمل الحر",
-      "التسويق الرقمي",
-      "هوية بصرية",
-    ],
-    address: {
-      "@type": "PostalAddress",
-      addressCountry: "EG",
-      addressLocality: "Cairo",
-    },
-    areaServed: {
-      "@type": "GeoCircle",
-      geoMidpoint: {
-        "@type": "GeoCoordinates",
-        latitude: 30.0444,
-        longitude: 31.2357,
-      },
-      geoRadius: "5000",
-    },
-    sameAs: [
-      SITE_CONFIG.links.facebook,
-      SITE_CONFIG.links.youtube,
-      SITE_CONFIG.links.twitter,
-    ],
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "customer service",
-      email: "info@ameen.academy",
-      availableLanguage: ["Arabic", "English"],
-    },
-  };
+// كل كيان ليه @id ثابت، فجوجل والـ AI يفهموا إن الأكاديمية وأحمد أمين نفس الكيان في كل الصفحات
+export const ORG_ID = `${BASE_URL}/#organization`;
+export const PERSON_ID = `${BASE_URL}/#ahmed-ameen`;
+const PROFILES = Object.values(SITE_CONFIG.links);
 
+function JsonLd({ data }: { data: object }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+}
+
+const PERSON = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  name: "أحمد أمين",
+  alternateName: ["Ahmed Ameen", "Ahmad Ameen"],
+  url: `${BASE_URL}/about`,
+  image: `${BASE_URL}/images/03.png`,
+  jobTitle: "مصمم جرافيك ومؤسس أكاديمية أمين",
+  description:
+    "مصمم جرافيك بخبرة أكتر من 10 سنين في السوق المصري والخليجي، ومدير تسويق سابق. مؤسس أكاديمية أمين لتعليم مهارات التصميم والعمل الحر بالعربي.",
+  worksFor: { "@id": ORG_ID },
+  knowsAbout: ["تصميم جرافيك", "الهوية البصرية", "الذكاء الاصطناعي في التصميم", "العمل الحر", "التسويق الرقمي"],
+  sameAs: PROFILES,
+};
+
+const ORGANIZATION = {
+  "@type": "EducationalOrganization",
+  "@id": ORG_ID,
+  name: "أكاديمية أمين",
+  alternateName: "Ameen Academy",
+  url: BASE_URL,
+  logo: { "@type": "ImageObject", url: `${BASE_URL}/images/icon-512.png`, width: 512, height: 512 },
+  description:
+    "أكاديمية مصرية أونلاين بتعلّم تصميم الجرافيك بالعامية المصرية: كورس مجاني من 33 درس، بريفات تدريب للمصممين، ومنتورشيب 1 على 1 مع أحمد أمين.",
+  foundingDate: "2026",
+  founder: { "@id": PERSON_ID },
+  knowsAbout: ["تصميم جرافيك", "الهوية البصرية", "الذكاء الاصطناعي في التصميم", "العمل الحر"],
+  address: { "@type": "PostalAddress", addressCountry: "EG", addressLocality: "Cairo" },
+  areaServed: ["EG", "SA", "AE", "KW", "QA", "BH", "OM", "JO", "LB", "IQ", "MA", "DZ", "TN", "LY", "SD", "PS", "SY", "YE"].map((name) => ({ "@type": "Country", name })),
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer service",
+    email: "info@ameen.academy",
+    availableLanguage: ["Arabic", "English"],
+  },
+};
+
+/** بيتحط مرة واحدة في كل صفحات الموقع */
+export function SiteSchema() {
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          ORGANIZATION,
+          PERSON,
+          {
+            "@type": "WebSite",
+            "@id": `${BASE_URL}/#website`,
+            name: "أكاديمية أمين",
+            alternateName: "Ameen Academy",
+            url: BASE_URL,
+            inLanguage: "ar",
+            publisher: { "@id": ORG_ID },
+          },
+        ],
+      }}
     />
   );
 }
 
-// ============ Website Schema + SearchAction ============
-export function WebsiteSchema() {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Ameen Academy",
-    alternateName: "أكاديمية أمين",
-    url: BASE_URL,
-    inLanguage: "ar",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${BASE_URL}/courses?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
-  };
-
+export function AboutSchema() {
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
-}
-
-// ============ Person Schema (E-E-A-T) ============
-// بيعرّف أحمد أمين كـ Entity موثوق — بيساعد محركات البحث والـ AI
-// إنها تفهم "مين الخبير" وتستشهد بيه
-export function PersonSchema() {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: "أحمد أمين",
-    url: `${BASE_URL}/about`,
-    image: `${BASE_URL}/images/03.png`,
-    jobTitle: "مصمم جرافيك ومؤسس أكاديمية أمين",
-    description:
-      "مصمم جرافيك بخبرة أكتر من 10 سنين في السوق المصري والخليجي، ومدير تسويق سابق. مؤسس أكاديمية أمين لتعليم مهارات التصميم والعمل الحر بالعربي.",
-    worksFor: {
-      "@type": "EducationalOrganization",
-      name: "أكاديمية أمين",
-      url: BASE_URL,
-    },
-    knowsAbout: [
-      "تصميم جرافيك",
-      "الهوية البصرية",
-      "الذكاء الاصطناعي",
-      "العمل الحر",
-      "التسويق الرقمي",
-    ],
-    nationality: { "@type": "Country", name: "Egypt" },
-    sameAs: [
-      SITE_CONFIG.links.facebook,
-      SITE_CONFIG.links.youtube,
-      SITE_CONFIG.links.twitter,
-    ],
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "AboutPage",
+        url: `${BASE_URL}/about`,
+        inLanguage: "ar",
+        about: { "@id": ORG_ID },
+        mainEntity: { "@id": PERSON_ID },
+      }}
     />
   );
 }
@@ -143,93 +97,65 @@ interface CourseSchemaProps {
   slug: string;
   thumbnail?: string | null;
   price: number; // بالقرش
-  comparePrice?: number | null;
   duration: number; // بالثانية
-  totalLessons: number;
   rating?: number;
   ratingCount?: number;
-  enrollmentCount?: number;
-  instructorName: string;
   category: string;
   level: string;
   publishedAt?: Date | null;
   updatedAt?: Date;
+  sections: { title: string; lessons: { title: string; duration: number }[] }[];
 }
 
+const isoDuration = (seconds: number) => {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return `PT${minutes >= 60 ? `${Math.floor(minutes / 60)}H` : ""}${minutes % 60 ? `${minutes % 60}M` : ""}`;
+};
+
 export function CourseSchema(props: CourseSchemaProps) {
-  const priceEGP = props.price / 100;
-
-  const data: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    name: props.title,
-    description: props.description,
-    url: `${BASE_URL}/courses/${props.slug}`,
-    provider: {
-      "@type": "EducationalOrganization",
-      name: "Ameen Academy",
-      url: BASE_URL,
-    },
-    instructor: {
-      "@type": "Person",
-      name: props.instructorName,
-    },
-    inLanguage: "ar",
-    courseMode: "online",
-    isAccessibleForFree: false,
-    educationalLevel: props.level === "BEGINNER" ? "Beginner" : props.level === "INTERMEDIATE" ? "Intermediate" : "Advanced",
-    about: {
-      "@type": "Thing",
-      name: props.category,
-    },
-    hasCourseInstance: {
-      "@type": "CourseInstance",
-      courseMode: "online",
-      courseWorkload: `PT${Math.round(props.duration / 3600)}H`,
-      instructor: {
-        "@type": "Person",
-        name: props.instructorName,
-      },
-    },
-    offers: {
-      "@type": "Offer",
-      price: priceEGP,
-      priceCurrency: "EGP",
-      availability: "https://schema.org/InStock",
-      url: `${BASE_URL}/courses/${props.slug}/checkout`,
-      validFrom: props.publishedAt?.toISOString(),
-    },
-    numberOfCredits: props.totalLessons,
-  };
-
-  // الصورة
-  if (props.thumbnail) {
-    data.image = props.thumbnail;
-  }
-
-  // التقييمات
-  if (props.rating && props.rating > 0 && props.ratingCount && props.ratingCount > 0) {
-    data.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: props.rating.toFixed(1),
-      bestRating: "5",
-      worstRating: "1",
-      ratingCount: props.ratingCount,
-    };
-  }
-
-  // تاريخ النشر
-  if (props.publishedAt) {
-    data.datePublished = props.publishedAt.toISOString();
-  }
-  if (props.updatedAt) {
-    data.dateModified = props.updatedAt.toISOString();
-  }
-
+  const free = props.price === 0;
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "Course",
+        "@id": `${BASE_URL}/courses/${props.slug}#course`,
+        name: props.title,
+        description: props.description,
+        url: `${BASE_URL}/courses/${props.slug}`,
+        inLanguage: "ar",
+        isAccessibleForFree: free,
+        educationalLevel: props.level === "BEGINNER" ? "Beginner" : props.level === "INTERMEDIATE" ? "Intermediate" : "Advanced",
+        about: { "@type": "Thing", name: props.category },
+        provider: { "@id": ORG_ID },
+        image: props.thumbnail || undefined,
+        datePublished: props.publishedAt?.toISOString(),
+        dateModified: props.updatedAt?.toISOString(),
+        offers: {
+          "@type": "Offer",
+          category: free ? "Free" : "Paid",
+          price: props.price / 100,
+          priceCurrency: "EGP",
+          availability: "https://schema.org/InStock",
+          url: `${BASE_URL}/courses/${props.slug}`,
+        },
+        hasCourseInstance: {
+          "@type": "CourseInstance",
+          courseMode: "Online",
+          courseWorkload: isoDuration(props.duration),
+          instructor: { "@id": PERSON_ID },
+        },
+        syllabusSections: props.sections.map((section) => ({
+          "@type": "Syllabus",
+          name: section.title,
+          description: section.lessons.map((l) => l.title).join("، "),
+          timeRequired: isoDuration(section.lessons.reduce((sum, l) => sum + l.duration, 0)),
+        })),
+        aggregateRating:
+          props.rating && props.ratingCount
+            ? { "@type": "AggregateRating", ratingValue: props.rating.toFixed(1), bestRating: "5", worstRating: "1", ratingCount: props.ratingCount }
+            : undefined,
+      }}
     />
   );
 }

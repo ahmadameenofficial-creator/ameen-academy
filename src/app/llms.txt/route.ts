@@ -18,7 +18,7 @@ export async function GET() {
 
   const content = `# Ameen Academy (أكاديمية أمين)
 
-> أكاديمية أمين هي منصة تعليمية عربية مصرية متخصصة في تعليم المهارات اللي تجيبلك فلوس في 2026 — تصميم جرافيك، ذكاء اصطناعي، فريلانس، ومهارات حديثة مطلوبة في سوق العمل.
+> أكاديمية أمين منصة مصرية أونلاين بتعلّم تصميم الجرافيك بالعامية المصرية: كورس مجاني من 33 درس، وبريفات تدريب، ومقالات عن الفريلانس وأدوات الـAI.
 
 ## About
 - **Founded:** 2026
@@ -29,45 +29,23 @@ export async function GET() {
 - **Target Audience:** Arabic-speaking learners, primarily in Egypt and the Arab world
 
 ## What We Offer
-- Professional online courses in graphic design, AI tools, freelancing, and modern marketable skills
-- Video-based courses with lifetime access
-- Completion certificates
-- Student community for networking and support
-- Courses taught in Egyptian Arabic for accessibility
+- Free graphic design course: 33 short video lessons in 4 sections (mindset and clients, design basics, AI tools, pricing and first client). Free registration, completion certificate: https://ameen.academy/free
+- Free Arabic design briefs for practice, with an example and solving steps:
+  - Logo brief: https://ameen.academy/brief/logo
+  - Social media brief: https://ameen.academy/brief/social-media
+  - Brand identity brief: https://ameen.academy/brief/brand-identity
+  - Brief generator: https://ameen.academy/brief/generate
+- Student work gallery with feedback: https://ameen.academy/brief/gallery
+- 1:1 mentorship with Ahmed Ameen, 2000–6000 EGP, price set after a consultation call: https://ameen.academy/mentorship
+- Design books library: https://ameen.academy/library
+- FAQ: https://ameen.academy/faq
+- About the founder: https://ameen.academy/about
 
-## Course Topics
-- Graphic Design (Photoshop, Illustrator, brand identity, social media design)
-- AI Tools for Productivity (ChatGPT, Midjourney, Runway, Canva AI)
-- Freelancing (how to start, find clients, build a portfolio, earn in USD)
-- Modern Skills demanded in the 2026 job market
-
-## Blog
-- Ameen Academy publishes Arabic blog articles on: making money online, freelancing tips, AI tools, graphic design tutorials, and modern skills for the 2026 job market
-- Blog URL: /blog
-- Articles are written in Egyptian Arabic with practical, actionable advice
-
-## Key Pages
-- Homepage: /
-- Free crash course: /free
-- 1:1 mentorship (2000–6000 EGP, set after a consultation call): /mentorship
-- All Courses: /courses
-- Blog: /blog
-- FAQ: /faq
-- About: /about
-- Contact: /contact
-- Community: /community
-
-## Pricing
-- The graphic design course is free
-
-## Unique Value Proposition
-- Practical, project-based learning (not just theory)
-- Taught in Egyptian Arabic (عامية مصرية) — not formal Arabic
-- Courses designed to help learners earn money, not just gain knowledge
-- Video content protected with signed URLs and watermarking
-
-## Social Media
+## Official Profiles
 - YouTube: https://www.youtube.com/channel/UCdL6IwwVgdND-0fGwHZay_Q
+- Instagram: https://www.instagram.com/Ahmadameenofficial
+- LinkedIn: https://www.linkedin.com/in/ahmad-ameen/
+- Not affiliated with other organizations named "Ameen Academy", such as the school in Plano, Texas.
 
 ## Contact
 - Email: info@ameen.academy

@@ -16,16 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "منصة البريف | اتدرّب على بريفات تصميم حقيقية",
+  title: "منصة البريف: بريفات تصميم جاهزة بالعربي للتدريب",
   description:
-    "أكبر منصة عربية لتدريب المصممين على بريفات احترافية واقعية — لوجو، سوشيال ميديا، وهوية بصرية. ولّد بريف، حُلّه، وابنِ بورتفوليو حقيقي.",
+    "بريفات تصميم جاهزة بالعربي ببلاش: لوجو وسوشيال ميديا وهوية بصرية. ولّد بريف، حلّه، خد تقييم، وابنِ البورتفوليو بتاعك.",
   alternates: { canonical: "/brief" },
 };
 
 const types = [
-  { icon: IconBrandAppgallery, title: "تصميم شعار", desc: "لوجوهات لبراندات حقيقية بقيود عميل" },
-  { icon: IconPhoto, title: "بوست سوشيال ميديا", desc: "محتوى يبيع مش بس صورة حلوة" },
-  { icon: IconPalette, title: "هوية بصرية كاملة", desc: "من اللوجو للألوان للخطوط" },
+  { icon: IconBrandAppgallery, href: "/brief/logo", title: "تصميم شعار", desc: "لوجوهات لبراندات حقيقية بقيود عميل" },
+  { icon: IconPhoto, href: "/brief/social-media", title: "بوست سوشيال ميديا", desc: "محتوى يبيع مش بس صورة حلوة" },
+  { icon: IconPalette, href: "/brief/brand-identity", title: "هوية بصرية كاملة", desc: "من اللوجو للألوان للخطوط" },
 ];
 
 const steps = [
@@ -47,7 +47,7 @@ export default function BriefHubPage() {
               مفيش عميل؟ اتدرّب على بريف حقيقي.
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-              أكبر منصة عربية بتدّيك بريفات تصميم واقعية زي اللي بتيجي من عملاء فعليين — وتساعدك
+              بريفات تصميم واقعية بالعربي، زي اللي بتيجي من عملاء فعليين وبتساعدك
               تبني بورتفوليو يفرّق.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -89,7 +89,8 @@ export default function BriefHubPage() {
           </h2>
           <div className="grid gap-5 sm:grid-cols-3">
             {types.map((t) => (
-              <Card key={t.title} className="text-center">
+              <Link key={t.title} href={t.href}>
+              <Card className="h-full text-center transition-colors hover:border-brand-300">
                 <CardContent className="p-6">
                   <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500 dark:bg-brand-900/30">
                     <t.icon size={28} stroke={1.5} />
@@ -98,6 +99,7 @@ export default function BriefHubPage() {
                   <p className="mt-1 text-sm text-muted-foreground">{t.desc}</p>
                 </CardContent>
               </Card>
+              </Link>
             ))}
           </div>
         </section>

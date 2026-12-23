@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/footer";
 import { BriefDisplay } from "@/components/brief/brief-display";
 import { BriefSolveSection, type SubmissionView } from "@/components/brief/brief-solve-section";
 import { BriefPrintButton } from "@/components/brief/brief-print-button";
+import { INDEXABLE_BRIEF } from "@/lib/brief/indexing";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
 import type { GeneratedBrief } from "@/lib/brief/engine";
 
@@ -20,10 +21,10 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
-  const brief = await prisma.brief.findUnique({
-    where: { slug },
-    select: { title: true, scenario: true, type: true },
-  });
+  const [brief, indexable] = await Promise.all([
+    prisma.brief.findUnique({ where: { slug }, select: { title: true, scenario: true, type: true } }),
+    prisma.brief.count({ where: { slug, ...INDEXABLE_BRIEF } }),
+  ]);
 
   if (!brief) return { title: "البريف مش موجود" };
 
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${brief.title} — بريف ${BRIEF_TYPE_LABELS[brief.type]}`,
     description,
     alternates: { canonical: `/brief/${slug}` },
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       type: "article",
       title: brief.title,
@@ -147,15 +149,15 @@ export default async function BriefDetailPage({ params }: Props) {
 const CTA_BY_TYPE: Record<BriefType, { title: string; desc: string }> = {
   LOGO: {
     title: "عايز تتعلّم تصمّم لوجو زي المحترفين؟",
-    desc: "اتعلّم أصول تصميم الشعارات، التسعير، والتعامل مع العميل في كورسات أكاديمية أمين.",
+    desc: "اتعلّم أصول تصميم الشعارات، التسعير، والتعامل مع العميل في كورس أكاديمية أمين المجاني.",
   },
   SOCIAL_POST: {
     title: "عايز محتوى السوشيال بتاعك يبيع فعلاً؟",
-    desc: "اتعلّم الكتابة الإعلانية والتصميم اللي بيوقف الـ scroll في كورسات أكاديمية أمين.",
+    desc: "اتعلّم الكتابة الإعلانية والتصميم اللي بيوقف الـ scroll في كورس أكاديمية أمين المجاني.",
   },
   BRAND_IDENTITY: {
     title: "عايز تبني هويات بصرية كاملة وتتقاضى عليها صح؟",
-    desc: "اتعلّم بناء الهوية من الاستراتيجية للتنفيذ والتسعير في كورسات أكاديمية أمين.",
+    desc: "اتعلّم بناء الهوية من الاستراتيجية للتنفيذ والتسعير في كورس أكاديمية أمين المجاني.",
   },
 };
 
@@ -172,10 +174,10 @@ function AcademyCta({ type }: { type: BriefType }) {
           </div>
         </div>
         <Link
-          href="/courses"
+          href="/free"
           className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-brand-700 transition-colors hover:bg-white/90"
         >
-          شوف الكورسات
+          ابدأ الكورس المجاني
           <IconArrowLeft size={18} />
         </Link>
       </div>
