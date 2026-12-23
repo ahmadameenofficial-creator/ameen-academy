@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { canResizeImage } from "@/lib/work-image";
 
 if (!process.env.RESEND_API_KEY) {
   console.warn("[Email] RESEND_API_KEY مش موجود — الإيميلات مش هتتبعت");
@@ -56,24 +57,32 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 
 export async function sendWorkCommentEmail(
   email: string,
-  { title, text, workTitle, link }: { title: string; text: string; workTitle: string; link: string }
+  { title, text, workTitle, link, imageUrl, stopQuery }: { title: string; text: string; workTitle: string; link: string; imageUrl: string; stopQuery: string }
 ) {
+  // نسخة صغيرة من التصميم. المصادر اللي next/image مبيصغّرهاش بتتساب من غير صورة
+  const image = canResizeImage(imageUrl) ? `${appUrl}/_next/image?url=${encodeURIComponent(imageUrl)}&w=640&q=75` : null;
   const { error } = await resend.emails.send({
     from,
     to: email,
     subject: title.replace(/[\r\n]+/g, " "),
+    headers: {
+      "List-Unsubscribe": `<${appUrl}/api/email/comments?${stopQuery}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
     html: `
       <div dir="rtl" style="font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 16px; background: #faf9ff; text-align: right;">
         <div style="background: white; border-radius: 16px; padding: 32px 24px;">
           <p style="color: #A002FF; font-size: 20px; font-weight: 700; margin: 0 0 24px;">أكاديمية أمين</p>
           <h2 style="color: #1a1a2e; font-size: 20px; margin: 0 0 8px;">${escapeHtml(title)}</h2>
           <p style="color: #777; font-size: 14px; margin: 0 0 20px;">${escapeHtml(workTitle)}</p>
-          <p style="background: #f6f0ff; border-radius: 12px; padding: 16px; color: #333; font-size: 16px; line-height: 1.8; margin: 0 0 28px;">${escapeHtml(text)}</p>
+          <p style="background: #f6f0ff; border-radius: 12px; padding: 16px; color: #333; font-size: 16px; line-height: 1.8; margin: 0 0 28px; white-space: pre-line;">${escapeHtml(text)}</p>
+          ${image ? `<a href="${appUrl}${link}"><img src="${escapeHtml(image)}" alt="التصميم" width="300" style="display: block; width: 300px; max-width: 100%; height: auto; border-radius: 12px; margin: 0 auto 28px;" /></a>` : ""}
           <p style="text-align: center; margin: 0;">
             <a href="${appUrl}${link}" style="background: #A002FF; color: white; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-size: 16px; font-weight: 600; display: inline-block;">شوف التعليق ورد عليه</a>
           </p>
           <p style="color: #888; font-size: 13px; line-height: 1.8; text-align: center; margin: 24px 0 0;">فعّل إشعارات الموقع، والتعليقات هتوصلك على جهازك بدل الإيميل.</p>
         </div>
+        <p style="color: #888; font-size: 12px; text-align: center; margin: 20px 0 0;"><a href="${appUrl}/email/comments?${escapeHtml(stopQuery)}" style="color: #888;">وقف إيميلات التعليقات</a></p>
       </div>
     `,
   });

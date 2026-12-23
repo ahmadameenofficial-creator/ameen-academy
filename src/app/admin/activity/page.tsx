@@ -18,6 +18,8 @@ const ACTIONS: Record<string, string> = {
   "team.remove": "شال حد من الفريق",
   "team.role_change": "غيّر دور في الفريق",
   "leads.export": "نزّل ملف العملاء",
+  "email.comments.off": "وقّف إيميلات التعليقات",
+  "email.comments.on": "رجّع إيميلات التعليقات",
   "email.send": "بعت إيميل لكل المسجلين",
 };
 

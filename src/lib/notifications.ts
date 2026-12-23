@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { NotificationType } from "@prisma/client";
 import { after } from "next/server";
 import { sendPushToUser, broadcastPush, type PushPayload } from "@/lib/push";
+import { commentEmailsOff, commentEmailToken } from "@/lib/comment-email-prefs";
 
 // ============ نظام الإشعارات الموحّد ============
 // كل إشعار شخصي بيتسجّل in-app + بيطير Web Push لكل أجهزة المستخدم.
@@ -20,6 +21,7 @@ export async function createNotification({
   title,
   message,
   link,
+  metadata,
   push,
 }: {
   userId: string;
@@ -27,11 +29,12 @@ export async function createNotification({
   title: string;
   message?: string;
   link?: string;
+  metadata?: Record<string, boolean>;
   /** نص الإشعار على الجهاز، للمحتوى العام بس. من غيره بيطلع نص عام من غير تفاصيل. */
   push?: PushPayload;
 }) {
   const notification = await prisma.notification.create({
-    data: { userId, type, title, message, link },
+    data: { userId, type, title, message, link, metadata },
   });
 
   // الـ push بيتجدول بعد الرد (after) — مش بيعطّل ولا بيتقتل على Vercel
@@ -95,41 +98,53 @@ export async function notifyCommentReply(
   });
 }
 
-/** تعليق أو رد على عمل منشور في معرض الطلبة: جرس + إشعار جهاز، وإيميل لو مفيش جهاز متفعّل */
-export async function notifyWorkComment({ userId, kind, workId, workTitle, actorName, text }: {
+const EMAIL_EVERY_MS = 24 * 60 * 60 * 1000;
+
+/** تعليق أو رد على عمل منشور: جرس + إشعار جهاز. تعليق الفريق بيوصل إيميل كمان لو مفيش جهاز متفعّل */
+export async function notifyWorkComment({ userId, kind, work, actor, text }: {
   userId: string;
   kind: "work" | "reply";
-  workId: string;
-  workTitle: string;
-  actorName: string;
+  work: { id: string; title: string; imageUrl: string };
+  actor: { name: string; isTeam: boolean };
   text: string;
 }) {
-  const link = `/brief/submissions/${workId}#comments`;
-  const title = kind === "work" ? `${actorName} علّق على تصميمك` : `${actorName} ردّ على تعليقك`;
-  const [devices, unread] = await Promise.all([
-    prisma.pushSubscription.count({ where: { userId } }),
-    prisma.notification.count({ where: { userId, link, isRead: false } }),
-  ]);
+  const link = `/brief/submissions/${work.id}#comments`;
+  const title = kind === "work" ? `${actor.name} علّق على تصميمك` : `${actor.name} ردّ على تعليقك`;
+  const byEmail = actor.isTeam && (await shouldEmailWorkComment(userId, link));
   await createNotification({
     userId,
     type: "COMMENT",
     title,
     message: `"${snippet(text)}"`,
     link,
+    metadata: byEmail ? { emailed: true } : undefined,
     // المعرض عام، فالنص نفسه ينفع يظهر على شاشة الموبايل
-    push: { title, body: snippet(text, 140), link, tag: `work:${workId}`, urgent: true },
+    push: { title, body: snippet(text, 140), link, tag: `work:${work.id}`, urgent: true },
   });
-  // إيميل واحد لكل عمل لحد ما يفتح الإشعار، عشان التعليقات الكتير متبقاش إزعاج
-  if (devices || unread) return;
+  if (!byEmail) return;
   after(async () => {
     try {
       const { sendWorkCommentEmail } = await import("@/lib/email");
       const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, isBanned: true } });
-      if (user && !user.isBanned) await sendWorkCommentEmail(user.email, { title, text: snippet(text, 400), workTitle, link });
-    } catch {
-      console.error("[notifications] work comment email failed");
+      if (!user || user.isBanned) return;
+      const stopQuery = new URLSearchParams({ u: userId, t: commentEmailToken(userId) }).toString();
+      await sendWorkCommentEmail(user.email, { title, text, workTitle: work.title, link, imageUrl: work.imageUrl, stopQuery });
+    } catch (error) {
+      console.error("[notifications] work comment email failed", error instanceof Error ? error.message : "");
     }
   });
+}
+
+/** إيميل واحد كل يوم لكل عمل، وبس للي مش مفعّل إشعارات الجهاز وموقفش الإيميلات */
+async function shouldEmailWorkComment(userId: string, link: string) {
+  const [devices, emailedToday, off] = await Promise.all([
+    prisma.pushSubscription.count({ where: { userId } }),
+    prisma.notification.count({
+      where: { userId, link, createdAt: { gte: new Date(Date.now() - EMAIL_EVERY_MS) }, metadata: { path: ["emailed"], equals: true } },
+    }),
+    commentEmailsOff(userId),
+  ]);
+  return !devices && !emailedToday && !off;
 }
 
 // ============ إشعارات جماعية (push فقط — لكل المشتركين) ============

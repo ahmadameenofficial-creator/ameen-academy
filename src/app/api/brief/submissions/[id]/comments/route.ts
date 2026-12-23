@@ -48,7 +48,7 @@ export async function POST(req: Request, { params }: Context) {
   recipients.delete(actor.id);
   await settleNotifications(
     ...[...recipients].map(([userId, kind]) =>
-      notifyWorkComment({ userId, kind, workId: work.id, workTitle: work.brief.title, actorName: actor.name, text: parsed.data.content })
+      notifyWorkComment({ userId, kind, work: { id: work.id, title: work.brief.title, imageUrl: work.thumbnailUrl || work.imageUrl }, actor, text: parsed.data.content })
     )
   );
   return NextResponse.json({ comment: added.comment }, { status: 201 });

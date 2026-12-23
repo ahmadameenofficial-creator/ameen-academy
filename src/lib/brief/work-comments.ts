@@ -35,7 +35,7 @@ const rowSelect = { id: true, content: true, createdAt: true, parentId: true, us
 export function findVisibleWork(id: string) {
   return prisma.briefSubmission.findFirst({
     where: { id, status: "PUBLISHED", brief: { isPublished: true } },
-    select: { id: true, userId: true, brief: { select: { title: true } } },
+    select: { id: true, userId: true, imageUrl: true, thumbnailUrl: true, brief: { select: { title: true } } },
   });
 }
 
