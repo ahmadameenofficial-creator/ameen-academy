@@ -8,7 +8,7 @@
 const API_KEY = process.env.GEMINI_API_KEY;
 // سلسلة موديلات: الأقوى الأول، ولو الكوتة المجانية خلصت (429) ننزل للي بعده.
 // flash كوتته المجانية 20 طلب/يوم بس — flash-lite كوتته أعلى بكتير وجودته كافية.
-const MODEL_CHAIN = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const MODEL_CHAIN = ["gemini-3.5-flash-lite"]; // نفس موديل توليد البريف
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export function isGeminiEnabled(): boolean {
@@ -69,7 +69,7 @@ export async function rewriteScenario(baseScenario: string, brandTone: string): 
   return callGemini([{ text: prompt }], {
     temperature: 0.9,
     maxOutputTokens: 800,
-    thinkingConfig: { thinkingBudget: 0 },
+    thinkingConfig: { thinkingLevel: "MINIMAL" },
   });
 }
 
@@ -191,7 +191,7 @@ ${isSocial ? `\n${CAMPAIGN_ANGLES}\n` : ""}
     temperature: 0.95,
     // الحملة محتاجة توكنز أكتر عشان الـ4 بوستات (العربي توكنز تقيلة)
     maxOutputTokens: isSocial ? 3200 : 1500,
-    thinkingConfig: { thinkingBudget: 0 },
+    thinkingConfig: { thinkingLevel: "MINIMAL" },
   });
   if (!text) return null;
 
@@ -263,7 +263,7 @@ export async function analyzeSubmission(
         { text: prompt },
         { inline_data: { mime_type: mimeType, data: imageBase64 } },
       ],
-      { temperature: 0.4, maxOutputTokens: 1000, thinkingConfig: { thinkingBudget: 0 } }
+      { temperature: 0.4, maxOutputTokens: 1000, thinkingConfig: { thinkingLevel: "MINIMAL" } }
     );
     if (!text) return null;
 

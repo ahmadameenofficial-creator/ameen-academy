@@ -11,6 +11,7 @@ const updateLessonSchema = z.object({
   duration: z.number().min(0).optional(),
   isFree: z.boolean().optional(),
   order: z.number().optional(),
+  moduleId: z.string().optional(),
 });
 
 interface RouteContext {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -45,6 +45,15 @@ export function CourseSidebar({
   // نحسب الدرس الحالي رقم كام
   const allLessons = modules.flatMap((m) => m.lessons);
   const currentIndex = allLessons.findIndex((l) => l.id === currentLessonId);
+  const numberOf = new Map(allLessons.map((l, i) => [l.id, i + 1]));
+
+  // مجموعة الدرس الحالي مفتوحة، والباقي يتفتح بالضغط
+  const currentModuleId = modules.find((m) => m.lessons.some((l) => l.id === currentLessonId))?.id ?? modules[0]?.id;
+  const [openIds, setOpenIds] = useState<string[]>(currentModuleId ? [currentModuleId] : []);
+  useEffect(() => {
+    if (currentModuleId) setOpenIds((ids) => (ids.includes(currentModuleId) ? ids : [...ids, currentModuleId]));
+  }, [currentModuleId]);
+  const toggle = (id: string) => setOpenIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   const sidebarContent = (
     <>
@@ -84,26 +93,36 @@ export function CourseSidebar({
       {/* قائمة الدروس */}
       <div className="flex-1 overflow-y-auto overscroll-contain">
         {modules.map((module) => {
-          const moduleDone = module.lessons.every((l) => completedSet.has(l.id));
+          const doneCount = module.lessons.filter((l) => completedSet.has(l.id)).length;
+          const moduleDone = module.lessons.length > 0 && doneCount === module.lessons.length;
+          const open = openIds.includes(module.id);
+          const seconds = module.lessons.reduce((sum, l) => sum + l.duration, 0);
 
           return (
-            <div key={module.id}>
-              {/* عنوان الموديول */}
-              <div className="sticky top-0 z-10 px-4 py-2.5 bg-muted/60 backdrop-blur-sm border-b border-border">
-                <div className="flex items-center gap-2">
-                  {moduleDone && (
-                    <div className="h-4 w-4 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                      <IconCheck className="h-2.5 w-2.5 text-green-600" />
-                    </div>
-                  )}
-                  <span className="text-xs font-semibold text-muted-foreground truncate">
-                    {module.title}
+            <div key={module.id} className="border-b border-border">
+              {/* عنوان المجموعة */}
+              <button
+                type="button"
+                onClick={() => toggle(module.id)}
+                aria-expanded={open}
+                className="flex w-full items-center gap-3 bg-muted/50 px-4 py-3.5 text-right hover:bg-muted transition-colors"
+              >
+                {moduleDone ? (
+                  <span className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+                    <IconCheck className="h-3 w-3 text-green-600" />
                   </span>
-                </div>
-              </div>
+                ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-6 text-foreground">{module.title}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {doneCount}/{module.lessons.length} درس{seconds > 0 ? " · " + formatDuration(seconds) : ""}
+                  </span>
+                </span>
+                <IconChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+              </button>
 
               {/* الدروس */}
-              {module.lessons.map((lesson) => {
+              {open && module.lessons.map((lesson) => {
                 const isCurrent = lesson.id === currentLessonId;
                 const done = completedSet.has(lesson.id);
 
@@ -129,8 +148,8 @@ export function CourseSidebar({
                           <IconPlayerPlay className="h-3.5 w-3.5 text-brand-600" />
                         </div>
                       ) : (
-                        <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-                          <IconPlayerPlay className="h-3 w-3 text-muted-foreground" />
+                        <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-muted-foreground">
+                          {numberOf.get(lesson.id)}
                         </div>
                       )}
                     </div>
@@ -138,7 +157,7 @@ export function CourseSidebar({
                     {/* عنوان الدرس */}
                     <div className="flex-1 min-w-0">
                       <span
-                        className={`block truncate ${
+                        className={`block line-clamp-2 leading-6 ${
                           isCurrent
                             ? "font-medium text-brand-700"
                             : done
@@ -189,7 +208,7 @@ export function CourseSidebar({
             onClick={() => setMobileOpen(false)}
           />
           {/* القائمة */}
-          <div className="absolute inset-y-0 right-0 w-[85%] max-w-sm bg-background shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="absolute inset-x-0 bottom-0 h-[82dvh] overflow-hidden rounded-t-3xl bg-background shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-200">
             {sidebarContent}
           </div>
         </div>
