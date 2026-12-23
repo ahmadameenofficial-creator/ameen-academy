@@ -1,3 +1,4 @@
+import { canResizeImage } from "@/lib/work-image";
 import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
 import Image from "next/image";
@@ -67,11 +68,11 @@ export default async function Gallery({ searchParams }: {
       </nav>
       {cards.length ? <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map(c => <article key={c.id} className="overflow-hidden rounded-2xl border bg-background">
+          {cards.map((c, i) => <article key={c.id} className="overflow-hidden rounded-2xl border bg-background">
             <Link href={"/brief/submissions/" + c.id} prefetch={false} className="group block">
               <div className="relative aspect-[4/5] bg-muted">
                 <Image src={c.thumbnailUrl || c.imageUrl} alt={"تصميم " + (c.user.name || "طالب") + " لبريف " + c.brief.title}
-                  fill unoptimized sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-contain" />
+                  fill unoptimized={!canResizeImage(c.thumbnailUrl || c.imageUrl)} priority={i === 0} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-contain" />
               </div>
               <div className="space-y-1 p-4">
                 <div className="flex justify-between gap-3"><h2 className="line-clamp-1 font-semibold group-hover:text-brand-600">{c.brief.title}</h2>

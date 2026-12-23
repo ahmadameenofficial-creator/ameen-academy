@@ -2,6 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   images: {
+    // الصور المرفوعة مبتتغيرش، فالنسخة المصغّرة تفضل محفوظة شهر
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       { protocol: "https", hostname: "vz-*.b-cdn.net" },
       { protocol: "https", hostname: "*.bunnycdn.com" },

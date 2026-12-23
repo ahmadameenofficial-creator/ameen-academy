@@ -1,3 +1,4 @@
+import { canResizeImage } from "@/lib/work-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -180,7 +181,7 @@ export default async function DesignerProfilePage({ params }: Props) {
                         alt={sub.brief.title}
                         fill
                         className="object-cover transition-transform group-hover:scale-105"
-                        unoptimized
+                        unoptimized={!canResizeImage(sub.imageUrl)}
                         sizes="(max-width: 640px) 50vw, 25vw"
                       />
                     </div>

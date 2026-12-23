@@ -1,3 +1,4 @@
+import { canResizeImage } from "@/lib/work-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -101,7 +102,8 @@ export default async function SubmissionDetailPage({ params }: Props) {
                 alt={`حل بواسطة ${designerName}`}
                 fill
                 className="object-contain"
-                unoptimized
+                quality={85}
+                unoptimized={!canResizeImage(sub.imageUrl)}
                 sizes="(max-width: 1024px) 100vw, 60vw"
                 priority
               />

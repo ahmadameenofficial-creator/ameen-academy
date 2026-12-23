@@ -80,25 +80,25 @@ export default async function FreeCoursePage() {
             </FadeIn>
 
             {/* Title */}
-            <FadeIn delay={0.1}>
+            <div>
               <h1 className="mt-6 text-balance text-3xl font-bold leading-[1.25] tracking-tight text-foreground sm:text-4xl md:text-5xl">
                 من صفر لأول شغلانة تصميم
               </h1>
-            </FadeIn>
+            </div>
 
-            <FadeIn delay={0.2}>
+            <div>
               <p className="mt-2 text-2xl sm:text-3xl md:text-4xl font-bold text-gradient-brand leading-[1.45] pb-1">
                 خريطة طريق 2026 — ببلاش
               </p>
-            </FadeIn>
+            </div>
 
             {/* Subtitle */}
-            <FadeIn delay={0.3}>
+            <div>
               <p className="mx-auto mt-5 max-w-xl text-balance text-base md:text-lg leading-[1.8] text-muted-foreground">
                 33 درس قصير هيفهّموك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة،
                 وإزاي تبدأ تكسب فعلاً.
               </p>
-            </FadeIn>
+            </div>
 
             {/* Price contrast */}
             <FadeIn delay={0.45} direction="scale">

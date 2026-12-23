@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@/lib/work-image";
 import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -283,7 +284,7 @@ function SubmissionCard({
           alt={`حل بواسطة ${submission.user.name}`}
           fill
           className="object-cover transition-transform hover:scale-105"
-          unoptimized
+          unoptimized={!canResizeImage(submission.imageUrl)}
           sizes="(max-width: 768px) 100vw, 33vw"
         />
       </Link>
