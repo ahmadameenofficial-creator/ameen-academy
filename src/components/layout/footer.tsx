@@ -22,7 +22,6 @@ const footerLinks = {
   قانوني: [
     { href: "/terms", label: "الشروط والأحكام" },
     { href: "/privacy", label: "سياسة الخصوصية" },
-    { href: "/refund", label: "سياسة الاسترجاع" },
   ],
 };
 

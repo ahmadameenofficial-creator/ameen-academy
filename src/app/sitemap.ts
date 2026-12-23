@@ -62,11 +62,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.3,
     },
-    {
-      url: `${BASE_URL}/refund`,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
   ];
 
   const briefHubPages: MetadataRoute.Sitemap = [

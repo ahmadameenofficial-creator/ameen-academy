@@ -39,8 +39,8 @@ const values = [
   },
   {
     icon: IconTrophy,
-    title: "ضمان الجودة",
-    desc: "لو المحتوى مش عاجبك خلال 14 يوم، فلوسك ترجعلك كاملة.",
+    title: "محتوى عملي",
+    desc: "كل درس مهارة تطبّقها على شغل حقيقي، مش كلام نظري.",
   },
 ];
 
@@ -156,9 +156,6 @@ export default function AboutPage() {
                 ابدأ بالكورس المجاني
                 <IconArrowLeft className="h-5 w-5" />
               </Link>
-            </Button>
-            <Button variant="outline" size="xl" asChild className="w-full sm:w-auto">
-              <Link href="/workshop">شوف كورس الورشة</Link>
             </Button>
           </div>
         </section>

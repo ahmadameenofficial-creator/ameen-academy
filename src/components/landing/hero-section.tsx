@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   IconSparkles,
-  IconArrowLeft,
   IconStar,
   IconBrush,
   IconVideo,
@@ -29,7 +28,7 @@ export function HeroSection() {
             {/* Badge */}
             <div className="inline-flex animate-fade-in items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm font-medium text-brand-700">
               <IconSparkles className="size-4" />
-              <span>كورسات 2026 متاحة دلوقتي</span>
+              <span>كورس 2026 المجاني متاح دلوقتي</span>
             </div>
 
             {/* Heading */}
@@ -44,7 +43,7 @@ export function HeroSection() {
               className="mt-6 max-w-xl animate-fade-up text-balance text-lg leading-relaxed text-muted-foreground mx-auto lg:mx-0"
               style={{ animationDelay: "0.1s" }}
             >
-              كورسات عملية في التصميم، المونتاج، والذكاء الاصطناعي — من الصفر للاحتراف. اتعلّم، اشتغل، وابني دخل حقيقي.
+              كورس عملي ببلاش في التصميم بأدوات الذكاء الاصطناعي — من الصفر لأول عميل. اتعلّم، اشتغل، وابني دخل حقيقي.
             </p>
 
             {/* Skills pills */}
@@ -80,12 +79,6 @@ export function HeroSection() {
                 <Link href="/free">
                   <IconGift className="size-5" />
                   ابدأ بالكورس المجاني
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="xl" className="w-full sm:w-auto">
-                <Link href="/workshop">
-                  شوف كورس الورشة
-                  <IconArrowLeft className="size-5" />
                 </Link>
               </Button>
             </div>
@@ -138,7 +131,7 @@ export function HeroSection() {
                   <IconStar className="h-4 w-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground">كورسات متعددة</p>
+                  <p className="text-xs font-bold text-foreground">33 درس</p>
                   <p className="text-[10px] text-muted-foreground">محتوى عملي محدّث</p>
                 </div>
               </div>

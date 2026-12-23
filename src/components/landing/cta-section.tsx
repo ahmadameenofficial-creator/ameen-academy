@@ -2,7 +2,6 @@ import Link from "next/link";
 import { IconArrowLeft, IconSparkles } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
-import { ROUTES } from "@/lib/constants";
 
 export function CtaSection() {
   return (
@@ -49,14 +48,6 @@ export function CtaSection() {
                   ابدأ دلوقتي ببلاش
                   <IconArrowLeft className="size-5" />
                 </Link>
-              </Button>
-              <Button
-                asChild
-                size="xl"
-                variant="ghost"
-                className="w-full text-white hover:bg-white/10 sm:w-auto"
-              >
-                <Link href={ROUTES.courses}>شوف باقي الكورسات</Link>
               </Button>
             </div>
 

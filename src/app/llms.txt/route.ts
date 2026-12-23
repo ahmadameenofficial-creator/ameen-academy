@@ -49,7 +49,6 @@ export async function GET() {
 ## Key Pages
 - Homepage: /
 - Free crash course: /free
-- Workshop (flagship paid course): /workshop
 - 1:1 mentorship (2000–6000 EGP, set after a consultation call): /mentorship
 - All Courses: /courses
 - Blog: /blog
@@ -59,16 +58,13 @@ export async function GET() {
 - Community: /community
 
 ## Pricing
-- Courses are priced in Egyptian Pounds (EGP)
-- Payment methods: Vodafone Cash and InstaPay
-- 14-day money-back guarantee on all courses
+- The graphic design course is free
 
 ## Unique Value Proposition
 - Practical, project-based learning (not just theory)
 - Taught in Egyptian Arabic (عامية مصرية) — not formal Arabic
 - Courses designed to help learners earn money, not just gain knowledge
 - Video content protected with signed URLs and watermarking
-- Affordable pricing for the Egyptian market
 
 ## Social Media
 - YouTube: https://www.youtube.com/channel/UCdL6IwwVgdND-0fGwHZay_Q

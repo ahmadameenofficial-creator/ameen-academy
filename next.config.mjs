@@ -16,11 +16,15 @@ const nextConfig = {
 
   // VIP مقفول مؤقتاً (الكود والبيانات زي ما هي)
   async redirects() {
-    return ["/vip", "/dashboard/vip", "/dashboard/vip/:path*"].map((source) => ({
-      source,
-      destination: "/",
-      permanent: false,
-    }));
+    // الـ VIP والكورس المدفوع متوقفين
+    return [
+      ...["/vip", "/dashboard/vip", "/dashboard/vip/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
+      ...["/workshop", "/courses/workshop-ameen-2026", "/courses/workshop-ameen-2026/:path*", "/refund"].map((source) => ({
+        source,
+        destination: "/free",
+        permanent: false,
+      })),
+    ];
   },
 
   // ============ Security Headers ============
