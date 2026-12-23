@@ -82,7 +82,13 @@ export default async function LessonPage({ params }: Props) {
   if (!lesson || lesson.courseId !== course.id) notFound();
 
   // نتحقق من حالة الفيديو على Bunny (لو في videoId)
-  const videoStatus = lesson.videoId ? await getVideoStatus(lesson.videoId) : null;
+  // فيديوهات يوتيوب بتتخزن في نفس الحقل بالشكل yt:VIDEO_ID
+  const youtubeId = lesson.videoId?.match(/^yt:([\w-]{11})$/)?.[1];
+  const videoStatus = youtubeId
+    ? { exists: true, status: 4, isReady: true }
+    : lesson.videoId
+      ? await getVideoStatus(lesson.videoId)
+      : null;
 
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const currentIndex = allLessons.findIndex((l) => l.id === lessonId);
@@ -95,7 +101,9 @@ export default async function LessonPage({ params }: Props) {
         lessonId={lesson.id}
         videoId={lesson.videoId}
         signedEmbedUrl={
-          lesson.videoId && videoStatus?.isReady
+          youtubeId
+            ? `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`
+            : lesson.videoId && videoStatus?.isReady
             ? getSignedEmbedUrl(lesson.videoId, {
                 expiresInSeconds: 7200,
                 watermarkText: session.user.name || session.user.email || "",

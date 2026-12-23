@@ -15,7 +15,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 const CREDENTIALS = [
   { icon: IconCalendar, value: "+10", label: "سنين خبرة" },
-  { icon: IconUsers, value: "+300", label: "طالب خريج" },
   { icon: IconBriefcase, value: "3", label: "سنين مدير تسويق" },
   { icon: IconPalette, value: "∞", label: "مشروع براندينج" },
 ];
@@ -127,12 +126,11 @@ export function InstructorSection() {
                 أنا مش حد اتولد بالمهارة دي. بدأت من صفر — زيك بالظبط.
                 وعديت بكل حاجة: شغل ببلاش، مش عارف أسعّر، محدش بيرد عليّا.
                 لحد ما فهمت إن المهارة لوحدها مش كفاية — لازم تعرف تبيع نفسك.
-                علّمت 300+ شخص النظام ده وبدأوا يكسبوا. الكورس ده 10 سنين خبرة
-                مكثّفة في 30 ساعة عملي.
+                الكورس ده خلاصة 10 سنين خبرة.
               </p>
 
               {/* Stats */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {CREDENTIALS.map((cred) => (
                   <div
                     key={cred.label}

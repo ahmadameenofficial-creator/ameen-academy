@@ -6,12 +6,13 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { BreadcrumbSchema } from "@/lib/structured-data";
 import { SITE_CONFIG } from "@/lib/constants";
+import { FreeCourseCta } from "@/components/blog/free-course-cta";
 import { BLOG_TOPICS } from "@/lib/blog-topics";
 import { getBlogFeedPage } from "@/lib/db/blog-feed.db";
 
 export const metadata: Metadata = {
-  title: "المدونة | تحديثات التصميم والذكاء الاصطناعي",
-  description: "الجديد في Claude وCodex وGPT Image، وتجارب عملية في التصميم والذكاء الاصطناعي بالعربي.",
+  title: "اتعلم جرافيك من الصفر | مدونة التصميم والذكاء الاصطناعي",
+  description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس مجاني من الصفر.",
   alternates: { canonical: "/blog" },
   openGraph: {
     title: "مدونة أكاديمية أمين",
@@ -47,11 +48,13 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
             <IconSparkles aria-hidden className="h-4 w-4" />
             مجلة أكاديمية أمين
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-5xl">الجديد في التصميم والـAI</h1>
+          <h1 className="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-5xl">اتعلم جرافيك واشتغل بيه</h1>
           <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-            Claude وCodex وGPT Image وأفكار تصميم عملية. كل تحديث نفهمه، ونشوف هنستخدمه في شغلنا إزاي.
+            مقالات عملية عن التصميم والشغل الحر وأدوات الـAI. ولو لسه بتبدأ، ابدأ من الكورس المجاني.
           </p>
         </header>
+
+        {!topic && !cursor ? <FreeCourseCta title="تايه ومش عارف تبدأ منين؟" /> : null}
 
         <nav aria-label="موضوعات المدونة" className="mt-6 flex gap-2 overflow-x-auto pb-3">
           {[{ key: "", label: "الكل" }, ...BLOG_TOPICS].map(({ key, label }) => (

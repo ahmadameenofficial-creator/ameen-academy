@@ -4,10 +4,8 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { LenisProvider } from "@/components/workshop/lenis-provider";
 import { WorkshopHero } from "@/components/workshop/hero";
-import { SocialProofTicker } from "@/components/workshop/social-proof-ticker";
 import { PainSection } from "@/components/workshop/pain-section";
 import { SolutionSection } from "@/components/workshop/solution-section";
-import { CaseStudiesSection } from "@/components/workshop/case-studies-section";
 
 const CurriculumSection = dynamic(() => import("@/components/workshop/curriculum-section").then(m => ({ default: m.CurriculumSection })));
 const InstructorSection = dynamic(() => import("@/components/workshop/instructor-section").then(m => ({ default: m.InstructorSection })));
@@ -20,19 +18,19 @@ const StickyCta = dynamic(() => import("@/components/workshop/sticky-cta").then(
 export const metadata: Metadata = {
   title: "كورس ورشة أمين | اكسب أول 5,000 جنيه من مهارة حقيقية في 90 يوم",
   description:
-    "تصميم + AI + موقع + تسويق — 30+ ساعة عملي من الصفر. 300+ شخص بدأوا يكسبوا فعلاً. ضمان كامل. 1,500 جنيه.",
+    "تصميم + AI + موقع + تسويق — محتوى عملي من الصفر. 300+ شخص بدأوا يكسبوا فعلاً. ضمان كامل. 1,500 جنيه.",
   openGraph: {
     type: "website",
     title: "كورس ورشة أمين | اكسب أول 5,000 جنيه في 90 يوم",
     description:
-      "تصميم + AI + موقع + تسويق. 30+ ساعة عملي من الصفر. 300+ بدأوا يكسبوا. ضمان كامل.",
+      "تصميم + AI + موقع + تسويق. محتوى عملي من الصفر. 300+ بدأوا يكسبوا. ضمان كامل.",
     locale: "ar_EG",
     siteName: "أكاديمية أمين",
   },
   twitter: {
     card: "summary_large_image",
     title: "كورس ورشة أمين | مهارة حقيقية + بيزنس من الصفر",
-    description: "تصميم + AI + موقع + تسويق. 30+ ساعة عملي. 300+ بدأوا يكسبوا. ضمان كامل.",
+    description: "تصميم + AI + موقع + تسويق. محتوى عملي. 300+ بدأوا يكسبوا. ضمان كامل.",
   },
 };
 
@@ -41,7 +39,7 @@ const courseJsonLd = {
   "@type": "Course",
   name: "كورس ورشة أمين — اكسب أول 5,000 جنيه من مهارة حقيقية",
   description:
-    "كورس مسجّل 30+ ساعة — تصميم + AI + موقع + تسويق + LinkedIn. من الصفر لأول 5,000 جنيه في 90 يوم.",
+    "كورس مسجّل — تصميم + AI + موقع + تسويق + LinkedIn. من الصفر لأول 5,000 جنيه في 90 يوم.",
   provider: {
     "@type": "Organization",
     name: "أكاديمية أمين",
@@ -74,12 +72,10 @@ export default function WorkshopPage() {
         <Navbar />
         <main className="flex-1 overflow-x-hidden">
           <WorkshopHero />
-          <SocialProofTicker />
           <PainSection />
           <SolutionSection />
           <CurriculumSection />
           <InstructorSection />
-          <CaseStudiesSection />
           <OfferStackSection />
           <GuaranteeSection />
           <FaqSection />

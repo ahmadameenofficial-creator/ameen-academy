@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/free" },
   title: "الكورس المجاني | من صفر لأول شغلانة تصميم — خريطة طريق 2026",
   description:
-    "4 محاضرات مجانية هتفهّمك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة، وإزاي تمشي على خريطة طريق واضحة توصلك لأول شغلانة وفلوس حقيقية. زكاة علم — مجاني للأبد.",
+    "33 درس قصير مجاني هتفهّمك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة، وإزاي تمشي على خريطة طريق واضحة توصلك لأول شغلانة وفلوس حقيقية. زكاة علم — مجاني للأبد.",
 };
 
 const outcomes = [
@@ -95,7 +95,7 @@ export default async function FreeCoursePage() {
             {/* Subtitle */}
             <FadeIn delay={0.3}>
               <p className="mx-auto mt-5 max-w-xl text-balance text-base md:text-lg leading-[1.8] text-muted-foreground">
-                4 محاضرات هتفهّمك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة،
+                33 درس قصير هيفهّموك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة،
                 وإزاي تبدأ تكسب فعلاً.
               </p>
             </FadeIn>
@@ -105,9 +105,6 @@ export default async function FreeCoursePage() {
               <div className="mt-7 flex items-center justify-center gap-3">
                 <span className="text-3xl md:text-4xl font-black text-foreground">
                   0 جنيه
-                </span>
-                <span className="text-lg md:text-xl text-muted-foreground line-through decoration-2">
-                  1500 جنيه
                 </span>
               </div>
             </FadeIn>
@@ -145,7 +142,7 @@ export default async function FreeCoursePage() {
                 هتطلع منه فاهم إيه؟
               </h2>
               <p className="text-center text-sm text-muted-foreground mb-10">
-                4 محاضرات. 4 نقلات حقيقية في تفكيرك.
+                33 درس قصير. 4 نقلات حقيقية في تفكيرك.
               </p>
             </FadeIn>
 

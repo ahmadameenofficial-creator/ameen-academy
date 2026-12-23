@@ -162,14 +162,6 @@ export function WorkshopHero() {
                   <IconShieldCheck className="size-4" />
                   ضمان استرداد كامل
                 </span>
-                <span className="flex items-center gap-2">
-                  <IconUsers className="size-4" />
-                  +300 بدأوا يكسبوا
-                </span>
-                <span className="flex items-center gap-2">
-                  <IconClock className="size-4" />
-                  30+ ساعة عملي
-                </span>
               </div>
             </div>
           </div>

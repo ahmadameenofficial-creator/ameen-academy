@@ -220,10 +220,6 @@ export default async function CourseDetailsPage({ params }: Props) {
                   </span>
                 )}
                 <span className="flex items-center gap-1.5">
-                  <IconUsers className="h-4 w-4" />
-                  {course._count.enrollments} طالب
-                </span>
-                <span className="flex items-center gap-1.5">
                   <IconBook className="h-4 w-4" />
                   {totalLessons} درس
                 </span>

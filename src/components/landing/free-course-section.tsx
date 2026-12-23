@@ -77,8 +77,6 @@ export function FreeCourseSection() {
                 <div className="absolute -top-3 right-1/2 translate-x-1/2 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold text-white">
                   زكاة علم
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">قيمة الكورس الحقيقية</p>
-                <p className="text-2xl font-bold text-muted-foreground line-through">500 جنيه</p>
                 <p className="mt-3 text-sm text-muted-foreground">سعره ليك دلوقتي</p>
                 <p className="text-5xl font-extrabold text-gradient-brand">0</p>
                 <p className="text-sm font-medium text-foreground">جنيه</p>

@@ -153,7 +153,7 @@ export function CurriculumSection() {
             اللي هتتعلمه
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-white leading-[1.1] mb-4">
-            30+ ساعة عملي —
+            تطبيق عملي —
             <br />
             <span className="text-white/40">من الصفر لحد ما تكسب.</span>
           </h2>
@@ -163,8 +163,6 @@ export function CurriculumSection() {
           </p>
           <div className="flex items-center gap-4 mt-6">
             {[
-              { icon: IconBook, text: `${totalLessons} درس` },
-              { icon: IconClock, text: "30+ ساعة" },
               { icon: IconPlayerPlay, text: "مسجّل" },
             ].map((item) => (
               <span

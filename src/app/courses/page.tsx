@@ -111,12 +111,6 @@ export default async function CoursesPage() {
                             {formatDuration(course.duration)}
                           </span>
                         )}
-                        {course._count.enrollments > 0 && (
-                          <span className="flex items-center gap-1">
-                            <IconUsers className="h-4 w-4 text-brand-500" />
-                            {course._count.enrollments} طالب
-                          </span>
-                        )}
                       </div>
 
                       <div className="flex items-center justify-between pt-4 border-t border-border">

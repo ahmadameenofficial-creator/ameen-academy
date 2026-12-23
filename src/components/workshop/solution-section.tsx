@@ -116,9 +116,7 @@ export function SolutionSection() {
           {/* Stats */}
           <div className="flex gap-12 md:gap-20 mt-12">
             {[
-              { n: "30+", l: "ساعة عملي" },
               { n: "7", l: "محاور كاملة" },
-              { n: "300+", l: "بدأوا يكسبوا" },
             ].map((s) => (
               <div key={s.l} className="stat-item">
                 <p className="text-4xl md:text-5xl font-bold text-brand-400">

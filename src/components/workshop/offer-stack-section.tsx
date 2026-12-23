@@ -13,7 +13,7 @@ gsap.registerPlugin(ScrollTrigger);
 const COURSE_SLUG = "warshit-ameen";
 
 const ITEMS = [
-  { title: "الكورس الأساسي — 30+ ساعة", value: "3,000" },
+  { title: "الكورس الأساسي", value: "3,000" },
   { title: "Website Kit — موقعك الشخصي جاهز", value: "2,000" },
   { title: "Portfolio Kit — 5 Templates", value: "1,500" },
   { title: "10 رسائل جاهزة تجيبلك clients", value: "1,000" },

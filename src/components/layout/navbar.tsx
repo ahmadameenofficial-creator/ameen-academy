@@ -11,7 +11,6 @@ import {
   IconUsers,
   IconHome,
   IconArticle,
-  IconCrown,
   IconPalette,
   IconBooks,
 } from "@tabler/icons-react";
@@ -25,7 +24,6 @@ const navLinks = [
   { href: ROUTES.home, label: "الرئيسية", icon: IconHome },
   { href: ROUTES.courses, label: "الكورسات", icon: IconBook2 },
   { href: ROUTES.brief, label: "البريف", icon: IconPalette },
-  { href: ROUTES.vip, label: "VIP", icon: IconCrown, premium: true },
   { href: ROUTES.blog, label: "المدونة", icon: IconArticle },
   { href: ROUTES.library, label: "المكتبة", icon: IconBooks },
   { href: ROUTES.community, label: "المجتمع", icon: IconUsers },

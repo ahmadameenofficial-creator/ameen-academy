@@ -1,3 +1,4 @@
+import { FreeCourseCta } from "@/components/blog/free-course-cta";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -410,24 +411,9 @@ export default async function BlogPostPage({ params }: Props) {
         <CommentsSection slug={slug} />
 
         {/* CTA */}
-        <section className="container mx-auto px-4 max-w-3xl pb-12">
-          <div className="rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-900 p-8 md:p-10 text-center text-white relative overflow-hidden">
-            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 30% 50%, #A002FF 0%, transparent 50%)" }} />
-            <div className="relative">
-              <h3 className="text-xl font-bold mb-2">عايز تتعلم المهارات دي عمليا؟</h3>
-              <p className="text-white/70 text-sm mb-5 max-w-md mx-auto">
-                شوف كورساتنا العملية — من الصفر للاحتراف مع شهادة إتمام
-              </p>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 rounded-xl bg-white text-brand-700 font-medium px-6 py-3 hover:bg-white/90 transition-colors"
-              >
-                شوف الكورسات
-                <IconArrowLeft className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
+        <div className="container mx-auto max-w-3xl px-4 pb-12">
+          <FreeCourseCta title="عايز تطبّق الكلام ده عملي؟" />
+        </div>
 
         {/* مقالات مشابهة */}
         {relatedPosts.length > 0 && (

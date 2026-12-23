@@ -14,6 +14,15 @@ const nextConfig = {
     optimizePackageImports: ["@tabler/icons-react", "framer-motion"],
   },
 
+  // VIP مقفول مؤقتاً (الكود والبيانات زي ما هي)
+  async redirects() {
+    return ["/vip", "/dashboard/vip", "/dashboard/vip/:path*"].map((source) => ({
+      source,
+      destination: "/",
+      permanent: false,
+    }));
+  },
+
   // ============ Security Headers ============
   async headers() {
     return [
@@ -41,7 +50,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.b-cdn.net https://*.bunnycdn.com https://lh3.googleusercontent.com https://*.public.blob.vercel-storage.com",
-              "frame-src 'self' https://iframe.mediadelivery.net",
+              "frame-src 'self' https://iframe.mediadelivery.net https://www.youtube-nocookie.com",
               "connect-src 'self' https://www.google-analytics.com https://video.bunnycdn.com https://*.b-cdn.net",
               "media-src 'self' https://*.b-cdn.net",
               "object-src 'none'",
