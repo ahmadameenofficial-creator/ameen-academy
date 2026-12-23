@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized, badRequest } from "@/lib/admin-api";
+import { syncCourseDuration } from "@/lib/course-duration";
 import { z } from "zod";
 
 const lessonSchema = z.object({
@@ -44,6 +45,7 @@ export async function POST(req: Request, context: RouteContext) {
         order: (maxOrder._max.order || 0) + 1,
       },
     });
+    await syncCourseDuration(lesson.courseId);
 
     revalidatePath("/admin/courses");
     revalidatePath("/courses");

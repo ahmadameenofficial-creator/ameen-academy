@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized, badRequest } from "@/lib/admin-api";
+import { syncCourseDuration } from "@/lib/course-duration";
 import { z } from "zod";
 
 const updateLessonSchema = z.object({
@@ -33,6 +34,7 @@ export async function PUT(req: Request, context: RouteContext) {
       where: { id: lessonId },
       data: result.data,
     });
+    await syncCourseDuration(lesson.courseId);
 
     revalidatePath("/admin/courses");
     revalidatePath("/courses");
@@ -50,7 +52,8 @@ export async function DELETE(_req: Request, context: RouteContext) {
   const { lessonId } = await context.params;
 
   try {
-    await prisma.lesson.delete({ where: { id: lessonId } });
+    const lesson = await prisma.lesson.delete({ where: { id: lessonId } });
+    await syncCourseDuration(lesson.courseId);
 
     revalidatePath("/admin/courses");
     revalidatePath("/courses");
