@@ -13,7 +13,7 @@ import { getBlogFeedPage } from "@/lib/db/blog-feed.db";
 export const metadata: Metadata = {
   title: "اتعلم جرافيك من الصفر | مدونة التصميم والذكاء الاصطناعي",
   description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس مجاني من الصفر.",
-  alternates: { canonical: "/blog" },
+  alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
   openGraph: {
     title: "مدونة أكاديمية أمين",
     description: "تحديثات الأدوات وتجارب تصميم تقدر تطبقها.",

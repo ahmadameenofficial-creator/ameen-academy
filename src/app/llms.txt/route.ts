@@ -1,7 +1,21 @@
 // llms.txt — ملف مخصوص لـ AI crawlers (ChatGPT, Perplexity, Claude, etc.)
 // بيشرح للـ AI إيه الموقع ده وبيعمل إيه
 
-export function GET() {
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const posts = await prisma.blogPost.findMany({
+    where: { isPublished: true },
+    orderBy: { publishedAt: "desc" },
+    take: 100,
+    select: { slug: true, title: true, excerpt: true },
+  });
+  const articles = posts
+    .map((p) => `- [${p.title}](https://ameen.academy/blog/${encodeURIComponent(p.slug)}): ${p.excerpt ?? ""}`)
+    .join("\n");
+
   const content = `# Ameen Academy (أكاديمية أمين)
 
 > أكاديمية أمين هي منصة تعليمية عربية مصرية متخصصة في تعليم المهارات اللي تجيبلك فلوس في 2026 — تصميم جرافيك، ذكاء اصطناعي، فريلانس، ومهارات حديثة مطلوبة في سوق العمل.
@@ -36,7 +50,7 @@ export function GET() {
 - Homepage: /
 - Free crash course: /free
 - Workshop (flagship paid course): /workshop
-- VIP community (monthly membership): /vip
+- 1:1 mentorship (2000–6000 EGP, set after a consultation call): /mentorship
 - All Courses: /courses
 - Blog: /blog
 - FAQ: /faq
@@ -57,12 +71,13 @@ export function GET() {
 - Affordable pricing for the Egyptian market
 
 ## Social Media
-- Facebook: https://facebook.com/ameenacademy
-- YouTube: https://youtube.com/@ameenacademy
-- Twitter/X: https://twitter.com/ameenacademy
+- YouTube: https://www.youtube.com/channel/UCdL6IwwVgdND-0fGwHZay_Q
 
 ## Contact
 - Email: info@ameen.academy
+
+## Articles
+${articles}
 `;
 
   return new Response(content, {

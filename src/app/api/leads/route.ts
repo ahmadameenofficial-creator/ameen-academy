@@ -22,7 +22,8 @@ export async function POST(req: Request) {
     const cleanPhone = phone || undefined;
 
     // ميكررش نفس الشخص
-    const existing = await leadsDb.findExistingLead(cleanEmail, cleanPhone);
+    const isRequest = source?.startsWith("منتورشيب");
+    const existing = isRequest ? null : await leadsDb.findExistingLead(cleanEmail, cleanPhone);
     if (existing) {
       return NextResponse.json({ message: "إنت مسجّل معانا بالفعل — هتكون أول واحد ياخده" });
     }

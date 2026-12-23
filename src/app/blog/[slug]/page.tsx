@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
-import { BreadcrumbSchema } from "@/lib/structured-data";
+import { BreadcrumbSchema, FaqSchema } from "@/lib/structured-data";
+import { articleFaqs, articleHeadings } from "@/lib/blog-seo";
 import { SITE_CONFIG } from "@/lib/constants";
 import { ReadingProgress } from "@/components/blog/reading-progress";
 import { ShareButtons } from "@/components/blog/share-buttons";
@@ -108,7 +109,7 @@ function ArticleSchema({
   const image = absoluteArticleImage(post.thumbnail);
   const data = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt || post.title,
     url,
@@ -169,7 +170,7 @@ function renderContent(content: string) {
       }
       if (trimmed.startsWith("## ")) {
         const text = applyInline(trimmed.slice(3));
-        return `${suffix}<h2 class="text-xl md:text-2xl font-bold text-foreground mt-12 mb-5 pb-3 border-b border-border">${text}</h2>`;
+        return `${suffix}<h2 id="h-${i}" class="scroll-mt-24 text-xl md:text-2xl font-bold text-foreground mt-12 mb-5 pb-3 border-b border-border">${text}</h2>`;
       }
       if (trimmed.startsWith("# ")) {
         const text = applyInline(trimmed.slice(2));
@@ -287,9 +288,13 @@ export default async function BlogPostPage({ params }: Props) {
       }).format(post.publishedAt)
     : "";
 
+  const headings = articleHeadings(post.content);
+  const faqs = articleFaqs(post.content);
+
   return (
     <>
       <ArticleSchema post={post} slug={slug} />
+      {faqs.length > 0 && <FaqSchema faqs={faqs} />}
       <BreadcrumbSchema
         items={[
           { name: "الرئيسية", url: SITE_CONFIG.url },
@@ -383,6 +388,16 @@ export default async function BlogPostPage({ params }: Props) {
 
         {/* المحتوى */}
         <article className="container mx-auto px-4 max-w-3xl pb-12">
+          {headings.length > 2 && (
+            <nav aria-label="محتويات المقال" className="mb-8 rounded-2xl border border-border bg-card p-5">
+              <p className="font-bold text-foreground">في المقال ده</p>
+              <ul className="mt-2 space-y-1.5 text-sm">
+                {headings.map((h) => (
+                  <li key={h.id}><a href={"#" + h.id} className="text-brand-700 hover:underline">{h.text}</a></li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <div
             className="prose-custom"
             dangerouslySetInnerHTML={{ __html: renderContent(post.content) }}

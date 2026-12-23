@@ -10,7 +10,7 @@ export const leadSchema = z
       .optional()
       .or(z.literal("")),
     email: z.string().trim().email("الإيميل مش مظبوط").optional().or(z.literal("")),
-    source: z.string().optional(),
+    source: z.string().max(1200).optional(),
   })
   .refine((d) => Boolean(d.phone) || Boolean(d.email), {
     message: "سيبلنا رقم واتساب أو إيميل عشان نوصلك",

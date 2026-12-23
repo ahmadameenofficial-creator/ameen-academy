@@ -24,6 +24,7 @@ const navLinks = [
   { href: ROUTES.home, label: "الرئيسية", icon: IconHome },
   { href: ROUTES.courses, label: "الكورسات", icon: IconBook2 },
   { href: ROUTES.brief, label: "البريف", icon: IconPalette },
+  { href: ROUTES.mentorship, label: "المنتورشيب", icon: IconUsers },
   { href: ROUTES.blog, label: "المدونة", icon: IconArticle },
   { href: ROUTES.library, label: "المكتبة", icon: IconBooks },
   { href: ROUTES.community, label: "المجتمع", icon: IconUsers },
