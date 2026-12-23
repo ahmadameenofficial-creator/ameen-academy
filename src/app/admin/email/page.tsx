@@ -1,11 +1,14 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { EmailComposer } from "@/components/admin/email-composer";
 
-export const metadata = { title: "إيميل للطلاب — لوحة التحكم" };
+export const metadata = { title: "الإيميل" };
 
-export default function AdminEmailPage() {
+export default async function AdminEmailPage() {
+  await requireAdmin("email");
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">إيميل لكل المسجلين</h1>
+      <PageHeader title="إيميل لكل المسجلين" />
       <EmailComposer />
     </div>
   );

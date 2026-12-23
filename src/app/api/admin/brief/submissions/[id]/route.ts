@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("brief");
   if (!session) return unauthorized();
 
   const { id } = await params;

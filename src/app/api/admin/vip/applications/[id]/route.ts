@@ -12,7 +12,7 @@ interface Ctx {
 }
 
 export async function PATCH(req: Request, context: Ctx) {
-  await requireAdmin();
+  await requireAdmin("vip");
   const { id } = await context.params;
 
   try {

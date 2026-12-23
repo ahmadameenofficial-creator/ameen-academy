@@ -27,7 +27,7 @@ const toDto = ({ user: { role, ...user }, createdAt, ...c }: Row): WorkComment =
   content: c.content,
   parentId: c.parentId,
   createdAt: createdAt.toISOString(),
-  user: { ...user, isTeam: role === "ADMIN" },
+  user: { ...user, isTeam: role !== "STUDENT" },
 });
 
 const rowSelect = { id: true, content: true, createdAt: true, parentId: true, user: { select: userSelect } } as const;

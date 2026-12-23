@@ -7,7 +7,7 @@ interface Ctx {
 }
 
 export async function DELETE(_req: Request, context: Ctx) {
-  await requireAdmin();
+  await requireAdmin("vip");
   const { id } = await context.params;
   try {
     await prisma.vipLive.delete({ where: { id } });

@@ -7,11 +7,11 @@ import { ShareWork } from "@/components/brief/share-work";
 import { WorkComments } from "@/components/brief/work-comments";
 
 /** تعليق ومشاركة من المعرض من غير ما تسيب الصفحة: من تحت على الموبايل، ونافذة على الكمبيوتر */
-export function WorkCardActions({ workId, title, comments }: { workId: string; title: string; comments: number }) {
+export function WorkCardActions({ workId, title, comments, onClose }: { workId: string; title: string; comments: number; onClose?: () => void }) {
   const [count, setCount] = useState(comments);
   return (
     <div className="flex items-center justify-between border-t border-border px-2 py-1">
-      <DialogPrimitive.Root>
+      <DialogPrimitive.Root onOpenChange={(open) => { if (!open) onClose?.(); }}>
         <DialogPrimitive.Trigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold hover:bg-muted">
           <IconMessageCircle size={18} aria-hidden />
           {count ? `${count} تعليق` : "علّق"}

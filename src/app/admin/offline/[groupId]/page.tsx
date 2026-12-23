@@ -1,13 +1,13 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { offlineService } from "@/lib/services";
-import { IconChevronRight } from "@tabler/icons-react";
 import { GroupDetail } from "@/components/admin/offline/group-detail";
 
 export const revalidate = 0;
 
 export const metadata = {
-  title: "تفاصيل الجروب — لوحة التحكم",
+  title: "الجروب",
 };
 
 export default async function AdminOfflineGroupPage({
@@ -15,6 +15,7 @@ export default async function AdminOfflineGroupPage({
 }: {
   params: Promise<{ groupId: string }>;
 }) {
+  await requireAdmin("offline");
   const { groupId } = await params;
   const data = await offlineService.getGroupDetail(groupId);
   if (!data) notFound();
@@ -64,15 +65,7 @@ export default async function AdminOfflineGroupPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Link
-          href="/admin/offline"
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <IconChevronRight className="h-5 w-5" />
-        </Link>
-        <h1 className="text-2xl font-bold text-foreground">{group.name}</h1>
-      </div>
+      <PageHeader back={{ href: "/admin/offline", label: "الأوفلاين" }} title={group.name} />
 
       <GroupDetail group={group} sessionDates={data.sessionDates} />
     </div>

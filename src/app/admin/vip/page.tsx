@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
@@ -14,6 +15,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function VipAdminPage() {
+  await requireAdmin("vip");
   const [
     pendingApps,
     approvedApps,

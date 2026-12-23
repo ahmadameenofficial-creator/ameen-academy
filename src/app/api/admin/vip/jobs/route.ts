@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
-  await requireAdmin();
+  await requireAdmin("vip");
   try {
     const { title, description, budget, type, clientInfo, contactInfo, expiresAt } = await req.json();
     if (!title?.trim() || !description?.trim() || !budget?.trim() || !type?.trim() || !contactInfo?.trim() || !expiresAt) {

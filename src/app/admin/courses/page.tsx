@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
@@ -7,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconPlus, IconEdit, IconBook } from "@tabler/icons-react";
+
+export const metadata = { title: "الكورسات" };
 
 async function getCourses() {
   return prisma.course.findMany({
@@ -18,19 +22,19 @@ async function getCourses() {
 }
 
 export default async function AdminCoursesPage() {
+  await requireAdmin("courses");
   const courses = await getCourses();
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">الكورسات</h1>
+      <PageHeader title="الكورسات">
         <Button asChild>
           <Link href="/admin/courses/new">
             <IconPlus className="h-4 w-4" />
             كورس جديد
           </Link>
         </Button>
-      </div>
+      </PageHeader>
 
       {courses.length === 0 ? (
         <div className="text-center py-20 text-muted-foreground">

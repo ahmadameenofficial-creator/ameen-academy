@@ -17,7 +17,7 @@ const createCourseSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("courses");
   if (!session) return unauthorized();
 
   try {

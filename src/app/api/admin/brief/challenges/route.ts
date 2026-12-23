@@ -21,7 +21,7 @@ const schema = z
   });
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("brief");
   if (!session) return unauthorized();
 
   let body: unknown;

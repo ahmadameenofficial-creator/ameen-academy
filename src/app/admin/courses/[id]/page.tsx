@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 
@@ -8,6 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { IconBook, IconUsers, IconClock } from "@tabler/icons-react";
 import { CourseEditor } from "./course-editor";
 import { ModulesManager } from "./modules-manager";
+
+export const metadata = { title: "الكورس" };
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -29,6 +33,7 @@ async function getCourse(id: string) {
 }
 
 export default async function AdminCourseDetailPage({ params }: Props) {
+  await requireAdmin("courses");
   const { id } = await params;
   const course = await getCourse(id);
   if (!course) notFound();
@@ -37,7 +42,7 @@ export default async function AdminCourseDetailPage({ params }: Props) {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{course.title}</h1>
+          <PageHeader back={{ href: "/admin/courses", label: "الكورسات" }} title={course.title} />
           <div className="flex items-center gap-3 mt-2">
             <Badge variant={course.isPublished ? "success" : "soft"}>
               {course.isPublished ? "منشور" : "مسودة"}

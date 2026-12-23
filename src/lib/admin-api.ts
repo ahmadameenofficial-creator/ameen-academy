@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { getStaff, type Staff } from "@/lib/admin-guard";
+import { can, type Permission } from "@/lib/staff-roles";
 
-export async function requireAdminApi() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return null;
-  }
-  return session;
+/** للـ API: بيرجّع null لو مش من الفريق أو الدور بتاعه مايسمحش */
+export async function requireAdminApi(permission: Permission): Promise<{ user: Staff } | null> {
+  const staff = await getStaff();
+  return staff && can(staff.role, permission) ? { user: staff } : null;
 }
 
 export function unauthorized() {

@@ -14,7 +14,7 @@ const actionSchema = z.object({
 });
 
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("ban");
   if (!session) return unauthorized();
 
   const { id } = await context.params;
@@ -26,8 +26,8 @@ export async function PUT(req: Request, context: RouteContext) {
     }
 
     // ممنوع حظر أدمن تاني
-    if (student.role === "ADMIN") {
-      return badRequest("مش ممكن تحظر أدمن");
+    if (student.role !== "STUDENT") {
+      return badRequest("مش ممكن تحظر حد من الفريق");
     }
 
     const body = await req.json();
@@ -70,7 +70,7 @@ export async function PUT(req: Request, context: RouteContext) {
 }
 
 export async function DELETE(_req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("delete");
   if (!session) return unauthorized();
 
   const { id } = await context.params;
@@ -81,8 +81,8 @@ export async function DELETE(_req: Request, context: RouteContext) {
       return NextResponse.json({ error: "الطالب مش موجود" }, { status: 404 });
     }
 
-    if (student.role === "ADMIN") {
-      return badRequest("مش ممكن تحذف حساب أدمن");
+    if (student.role !== "STUDENT") {
+      return badRequest("شيله من الفريق الأول");
     }
 
     await prisma.user.delete({ where: { id } });

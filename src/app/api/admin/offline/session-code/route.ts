@@ -6,7 +6,7 @@ import { cairoToday } from "@/lib/offline-utils";
 // كود الحصة — 4 أرقام، صالح ليوم واحد بس (بتوقيت مصر)
 // نفس اليوم بيرجّع نفس الكود عشان لو الأدمن قفل الدايالوج وفتحه تاني
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {

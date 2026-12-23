@@ -19,7 +19,7 @@ const createBlogSchema = z.object({
 
 // جلب كل المقالات (أدمن)
 export async function GET() {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("blog");
   if (!session) return unauthorized();
 
   try {
@@ -37,7 +37,7 @@ export async function GET() {
 
 // إنشاء مقال جديد
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("blog");
   if (!session) return unauthorized();
 
   try {

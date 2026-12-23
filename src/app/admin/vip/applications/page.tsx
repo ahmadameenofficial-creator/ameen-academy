@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
@@ -34,6 +35,7 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requireAdmin("vip");
   const params = await searchParams;
   const activeStatus = (params.status as "PENDING" | "APPROVED" | "ENROLLED" | "REJECTED") || "PENDING";
 

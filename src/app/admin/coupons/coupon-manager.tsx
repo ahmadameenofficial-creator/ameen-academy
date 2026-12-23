@@ -127,7 +127,7 @@ export function CouponManager({
     if (coupon.discountType === "percentage") {
       return `${coupon.discountValue}%`;
     }
-    return `${(coupon.discountValue / 100).toLocaleString("ar-EG")} جنيه`;
+    return `${(coupon.discountValue / 100).toLocaleString("ar-EG-u-nu-latn")} جنيه`;
   }
 
   return (
@@ -326,12 +326,12 @@ export function CouponManager({
                         )}
                         {coupon.minPrice && (
                           <span>
-                            أقل مبلغ: {(coupon.minPrice / 100).toLocaleString("ar-EG")} جنيه
+                            أقل مبلغ: {(coupon.minPrice / 100).toLocaleString("ar-EG-u-nu-latn")} جنيه
                           </span>
                         )}
                         {coupon.expiresAt && (
                           <span>
-                            ينتهي: {new Date(coupon.expiresAt).toLocaleDateString("ar-EG")}
+                            ينتهي: {new Date(coupon.expiresAt).toLocaleDateString("ar-EG-u-nu-latn")}
                           </span>
                         )}
                       </div>

@@ -19,7 +19,7 @@ const attendanceSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
 // مسح حصة كاملة (كل سجلات الحضور لجروب في تاريخ معين)
 export async function DELETE(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {

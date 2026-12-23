@@ -1055,3 +1055,10 @@ model BriefGenerationQuota {
   day   String @db.VarChar(10)
   count Int
 }
+
+// دور عضو الفريق في لوحة التحكم (الأدمن الكامل مش محتاج صف هنا)
+model StaffAccess {
+  userId    String   @id
+  role      String // القيم في src/lib/staff-roles.ts
+  updatedAt DateTime @default(now()) @updatedAt
+}

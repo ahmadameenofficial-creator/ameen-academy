@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { IconArrowRight, IconBolt, IconClock, IconTrash } from "@tabler/icons-react";
@@ -11,6 +12,7 @@ function formatDate(date: Date): string {
 }
 
 export default async function BriefsPage() {
+  await requireAdmin("vip");
   const briefs = await prisma.vipBrief.findMany({
     orderBy: { publishedAt: "desc" },
     take: 20,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { getVideo, deleteVideo } from "@/lib/bunny";
 
 interface RouteContext {
@@ -8,10 +8,8 @@ interface RouteContext {
 
 // جلب بيانات فيديو
 export async function GET(_req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("courses");
+  if (!session) return unauthorized();
 
   const { videoId } = await context.params;
 
@@ -30,10 +28,8 @@ export async function GET(_req: Request, context: RouteContext) {
 
 // حذف فيديو
 export async function DELETE(_req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("courses");
+  if (!session) return unauthorized();
 
   const { videoId } = await context.params;
 

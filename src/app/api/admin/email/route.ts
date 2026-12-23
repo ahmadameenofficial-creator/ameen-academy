@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { z } from "zod";
+import { auditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized, badRequest } from "@/lib/admin-api";
 import { renderCampaignHtml } from "@/lib/campaign-email";
@@ -71,7 +72,7 @@ async function audience(resend: Resend) {
 }
 
 export async function GET() {
-  if (!(await requireAdminApi())) return unauthorized();
+  if (!(await requireAdminApi("email"))) return unauthorized();
   if (!process.env.RESEND_API_KEY) {
     return NextResponse.json({ error: "RESEND_API_KEY مش متضاف على Vercel" }, { status: 503 });
   }
@@ -89,7 +90,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("email");
   if (!session) return unauthorized();
   if (!process.env.RESEND_API_KEY) {
     return NextResponse.json({ error: "RESEND_API_KEY مش متضاف على Vercel" }, { status: 503 });
@@ -172,6 +173,7 @@ export async function POST(req: Request) {
     }
     await pause();
     must(await resend.broadcasts.send(id));
+    auditLog({ userId: session.user.id, action: "email.send", target: id, details: `${subject} (${a.recipients} شخص)` });
     return NextResponse.json({ ok: true, recipients: a.recipients });
   } catch (error) {
     return fail(error);

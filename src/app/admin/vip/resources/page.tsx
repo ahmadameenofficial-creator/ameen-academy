@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { IconArrowRight, IconFolder, IconDownload } from "@tabler/icons-react";
@@ -7,6 +8,7 @@ import { SimpleDeleteButton } from "../_components/simple-delete-button";
 export const dynamic = "force-dynamic";
 
 export default async function ResourcesPage() {
+  await requireAdmin("vip");
   const resources = await prisma.vipResource.findMany({
     orderBy: { publishedAt: "desc" },
     take: 50,

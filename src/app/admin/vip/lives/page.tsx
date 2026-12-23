@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { IconArrowRight, IconCalendarEvent, IconPlus, IconBolt, IconCircleDot } from "@tabler/icons-react";
@@ -31,6 +32,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function LivesPage() {
+  await requireAdmin("vip");
   const lives = await prisma.vipLive.findMany({
     orderBy: { scheduledAt: "desc" },
     take: 30,

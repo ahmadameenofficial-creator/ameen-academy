@@ -17,7 +17,7 @@ const paymentSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {

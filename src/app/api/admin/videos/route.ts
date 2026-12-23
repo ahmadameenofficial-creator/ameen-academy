@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { createVideo, listVideos, getTusUploadCredentials } from "@/lib/bunny";
 
 // إنشاء فيديو + إرجاع توقيع رفع مؤقت
 // المتصفح هيستخدم tus-js-client بعد كده عشان يرفع المحتوى مباشرة لـ Bunny
 export async function POST(req: Request) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("courses");
+  if (!session) return unauthorized();
 
   try {
     const { title } = await req.json();
@@ -31,10 +29,8 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("courses");
+  if (!session) return unauthorized();
 
   try {
     const data = await listVideos();

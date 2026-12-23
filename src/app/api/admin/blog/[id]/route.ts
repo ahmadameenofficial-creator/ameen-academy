@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { BLOG_FEED_CACHE_TAG } from "@/lib/blog-topics";
@@ -23,10 +23,8 @@ const updateBlogSchema = z.object({
 });
 
 export async function GET(_req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("blog");
+  if (!session) return unauthorized();
 
   try {
     const { id } = await context.params;
@@ -41,10 +39,8 @@ export async function GET(_req: Request, context: RouteContext) {
 }
 
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("blog");
+  if (!session) return unauthorized();
 
   try {
     const { id } = await context.params;
@@ -100,10 +96,8 @@ export async function PUT(req: Request, context: RouteContext) {
 }
 
 export async function DELETE(_req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("blog");
+  if (!session) return unauthorized();
 
   try {
     const { id } = await context.params;

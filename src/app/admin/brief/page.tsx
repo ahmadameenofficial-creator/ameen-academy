@@ -1,5 +1,7 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
-import { IconPalette, IconFlag, IconTargetArrow } from "@tabler/icons-react";
+import { IconFlag, IconTargetArrow } from "@tabler/icons-react";
 import { prisma } from "@/lib/prisma";
 import {
   BriefAdminRow,
@@ -7,9 +9,12 @@ import {
   ChallengeForm,
 } from "@/components/admin/brief-admin";
 
+export const metadata = { title: "البريف" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AdminBriefPage() {
+  await requireAdmin("brief");
   const [briefs, flagged, recent, stats] = await Promise.all([
     prisma.brief.findMany({
       orderBy: { createdAt: "desc" },
@@ -72,24 +77,13 @@ export default async function AdminBriefPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-900/30">
-          <IconPalette size={22} />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-foreground">إدارة منصة البريف</h1>
-          <p className="text-sm text-muted-foreground">
-            {briefCount} بريف · {submissionCount} حل · {challengeCount} تحدي
-          </p>
-        </div>
-        <Link
-          href="/brief"
-          target="_blank"
-          className="ms-auto text-sm text-brand-600 hover:underline"
-        >
-          شوف المنصة
-        </Link>
+    <div className="max-w-4xl">
+      <div className="mb-8">
+        <PageHeader title="البريف" sub={`${briefCount} بريف، ${submissionCount} حل، ${challengeCount} تحدي`}>
+          <Link href="/brief" target="_blank" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:underline">
+            افتحه على الموقع
+          </Link>
+        </PageHeader>
       </div>
 
       {/* إنشاء تحدي */}

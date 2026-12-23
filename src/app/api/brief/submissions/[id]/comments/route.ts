@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: Context) {
 export async function POST(req: Request, { params }: Context) {
   const session = await auth();
   if (!session?.user?.id) return loginRequired();
-  const actor = { id: session.user.id, name: session.user.name || "حد", isTeam: session.user.role === "ADMIN" };
+  const actor = { id: session.user.id, name: session.user.name || "حد", isTeam: session.user.role !== "STUDENT" };
 
   // الأدمن بيعلّق على أعمال كتير ورا بعض، فالحد بتاع السبام مش عليه
   if (!actor.isTeam && !rateLimit(`comment:${actor.id}`, RATE_LIMITS.comment).success) {

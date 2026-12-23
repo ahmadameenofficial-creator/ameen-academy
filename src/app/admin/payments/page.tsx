@@ -1,82 +1,71 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/format";
-import { Card } from "@/components/ui/card";
-
-export const revalidate = 30;
+import { dateTime, money } from "@/lib/admin-format";
 import { Badge } from "@/components/ui/badge";
-import { IconClock, IconCheck, IconX } from "@tabler/icons-react";
+import { Empty, PageHeader } from "@/components/admin/page-header";
+import { FilterLinks } from "@/components/admin/filter-links";
 import { PaymentActions } from "./payment-actions";
 
-async function getPayments() {
-  return prisma.payment.findMany({
-    include: {
-      user: { select: { name: true, email: true, phone: true } },
-      course: { select: { title: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-}
+export const dynamic = "force-dynamic";
+export const metadata = { title: "المدفوعات" };
 
-const statusConfig = {
-  PENDING: { label: "قيد المراجعة", variant: "warning" as const, icon: IconClock },
-  PAID: { label: "مدفوع", variant: "success" as const, icon: IconCheck },
-  FAILED: { label: "مرفوض", variant: "danger" as const, icon: IconX },
-  REFUNDED: { label: "مسترد", variant: "soft" as const, icon: IconX },
-};
+const STATUS = {
+  PENDING: { label: "مستنية تأكيد", variant: "warning" },
+  PAID: { label: "مدفوعة", variant: "success" },
+  FAILED: { label: "مرفوضة", variant: "danger" },
+  REFUNDED: { label: "مستردة", variant: "soft" },
+} as const;
+const METHOD: Record<string, string> = { vodafone_cash: "فودافون كاش", instapay: "إنستاباي" };
+type Status = keyof typeof STATUS;
 
-export default async function AdminPaymentsPage() {
-  const payments = await getPayments();
+export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requireAdmin("payments");
+  const wanted = (await searchParams).status;
+  const status = wanted && wanted in STATUS ? (wanted as Status) : null;
+  const [payments, counts] = await Promise.all([
+    prisma.payment.findMany({
+      where: status ? { status } : {},
+      include: { user: { select: { name: true, email: true, phone: true } }, course: { select: { title: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+    }),
+    prisma.payment.groupBy({ by: ["status"], _count: { _all: true }, _sum: { amount: true } }),
+  ]);
+  const count = (s: Status) => counts.find((c) => c.status === s)?._count._all ?? 0;
+  const total = counts.reduce((sum, c) => sum + c._count._all, 0);
+  const paid = counts.find((c) => c.status === "PAID")?._sum.amount ?? 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">المدفوعات</h1>
-        <Badge variant="soft">{payments.filter((p) => p.status === "PENDING").length} قيد المراجعة</Badge>
-      </div>
-
+      <PageHeader title="المدفوعات" sub={`المحصّل من الكورسات: ${money(paid)}`} />
+      <FilterLinks label="حالة الدفعة" items={[
+        { href: "/admin/payments", label: "الكل", count: total, active: !status },
+        ...(Object.keys(STATUS) as Status[]).filter((s) => s === "PENDING" || count(s) > 0).map((s) => ({ href: `/admin/payments?status=${s}`, label: STATUS[s].label, count: count(s), active: status === s })),
+      ]} />
       {payments.length === 0 ? (
-        <div className="text-center py-20 text-muted-foreground">
-          مفيش مدفوعات لسه
-        </div>
+        <Empty title={status === "PENDING" ? "مفيش دفعات مستنية" : "مفيش مدفوعات لسه"}>أي دفعة جديدة هتظهر هنا عشان تأكّدها.</Empty>
       ) : (
-        <div className="space-y-3">
-          {payments.map((payment) => {
-            const config = statusConfig[payment.status];
-            const meta = payment.metadata as { transactionRef?: string; senderPhone?: string } | null;
-
+        <ul className="!mt-0 divide-y divide-border border-b border-border">
+          {payments.map((p) => {
+            const meta = p.metadata as { transactionRef?: string; senderPhone?: string } | null;
             return (
-              <Card key={payment.id} className="p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">{payment.user.name}</span>
-                      <Badge variant={config.variant}>
-                        <config.icon className="h-3 w-3" />
-                        {config.label}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{payment.course.title}</p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      <span>{formatPrice(payment.amount)}</span>
-                      <span>{payment.method}</span>
-                      {meta?.transactionRef && (
-                        <span dir="ltr">رقم العملية: {meta.transactionRef}</span>
-                      )}
-                      {meta?.senderPhone && (
-                        <span dir="ltr">من: {meta.senderPhone}</span>
-                      )}
-                      <span>{new Date(payment.createdAt).toLocaleDateString("ar-EG")}</span>
-                    </div>
-                  </div>
-
-                  {payment.status === "PENDING" && (
-                    <PaymentActions paymentId={payment.id} />
-                  )}
+              <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+                <div className="min-w-0 flex-1 basis-60">
+                  <p className="font-semibold"><bdi>{p.user.name}</bdi></p>
+                  <p className="truncate text-sm text-muted-foreground">{p.course.title}</p>
+                  <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    <span>{dateTime(p.createdAt)}</span>
+                    {p.method && <span>{METHOD[p.method.toLowerCase()] ?? p.method}</span>}
+                    {meta?.transactionRef && <span>رقم العملية <bdi>{meta.transactionRef}</bdi></span>}
+                    {meta?.senderPhone && <span>من <bdi dir="ltr">{meta.senderPhone}</bdi></span>}
+                  </p>
                 </div>
-              </Card>
+                <strong className="tabular-nums">{money(p.amount)}</strong>
+                {p.status === "PENDING" ? <PaymentActions paymentId={p.id} /> : <Badge variant={STATUS[p.status].variant}>{STATUS[p.status].label}</Badge>}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

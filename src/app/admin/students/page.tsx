@@ -1,227 +1,121 @@
-import { adminService } from "@/lib/services";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { IconSearch } from "@tabler/icons-react";
+import { requireAdmin } from "@/lib/admin-guard";
+import { getStudents, type StudentRow } from "@/lib/admin-data";
+import { ago, num, plural } from "@/lib/admin-format";
+import { can } from "@/lib/staff-roles";
+import { getInitials } from "@/lib/utils";
+import { Empty, PageHeader } from "@/components/admin/page-header";
+import { FilterLinks } from "@/components/admin/filter-links";
+import { PhaseTag } from "@/components/admin/students/phase-tag";
+import { WhatsAppButton } from "@/components/admin/students/whatsapp-button";
 
-export const revalidate = 30;
-import {
-  IconUser,
-  IconMail,
-  IconPhone,
-  IconBook,
-  IconBan,
-  IconCalendar,
-  IconClock,
-  IconCreditCard,
-  IconMessage,
-  IconCertificate,
-  IconSearch,
-} from "@tabler/icons-react";
-import { StudentActions } from "./student-actions";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "الطلاب" };
 
+const PAGE_SIZE = 30;
+const FILTERS: { key: string; label: string; test: (s: StudentRow) => boolean; quiet?: boolean }[] = [
+  { key: "", label: "الكل", test: () => true },
+  { key: "not-started", label: "لسه مبدأش", test: (s) => s.phase === "not-started" },
+  { key: "active", label: "ماشي", test: (s) => s.phase === "active" },
+  { key: "stalled", label: "واقف", test: (s) => s.phase === "stalled" },
+  { key: "done", label: "خلّص", test: (s) => s.phase === "done" },
+  { key: "no-course", label: "سجّل بس", test: (s) => s.phase === "no-course" },
+  { key: "banned", label: "محظور", test: (s) => s.isBanned, quiet: true },
+  // جايين من لينكات الرئيسية
+  { key: "enrolled", label: "دخلوا الكورس", test: (s) => s.phase !== "no-course", quiet: true },
+  { key: "started", label: "بدأوا الدروس", test: (s) => s.phase !== "no-course" && s.phase !== "not-started", quiet: true },
+];
 
-function formatDate(date: Date | null) {
-  if (!date) return "—";
-  return new Intl.DateTimeFormat("ar-EG", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(date));
-}
+export default async function AdminStudentsPage({ searchParams }: { searchParams: Promise<{ q?: string; phase?: string; contact?: string; page?: string }> }) {
+  const { role } = await requireAdmin("students");
+  const params = await searchParams;
+  const all = await getStudents(role);
+  const contacts = can(role, "contacts");
+  const filter = FILTERS.find((f) => f.key === (params.phase ?? "")) ?? FILTERS[0];
+  const q = (params.q ?? "").trim().toLowerCase();
+  const digits = q.replace(/\D/g, "").replace(/^0/, "");
 
-function formatMoney(amountInPiasters: number) {
-  return `${(amountInPiasters / 100).toLocaleString("ar-EG")} ج.م`;
-}
+  // نفس شروط "كلمهم" في الرئيسية
+  const freshOnly = params.contact === "none";
+  const cutoff = Date.now() - 14 * 86_400_000;
+  const rows = all.filter(filter.test).filter((s) => !freshOnly || (!s.lastContactAt && !s.isBanned && s.createdAt.getTime() >= cutoff)).filter((s) =>
+    !q || s.name.toLowerCase().includes(q) || s.email?.toLowerCase().includes(q) || (digits.length >= 4 && s.phone?.replace(/\D/g, "").includes(digits)));
 
-function timeAgo(date: Date | null) {
-  if (!date) return "لم يسجل دخول";
-  const diff = Date.now() - new Date(date).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "الآن";
-  if (mins < 60) return `من ${mins} دقيقة`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `من ${hours} ساعة`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `من ${days} يوم`;
-  return formatDate(date);
-}
-
-export default async function AdminStudentsPage() {
-  const { students, stats } = await adminService.getStudentsData();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number(params.page) || 1));
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const href = (next: Record<string, string>) => {
+    const sp = new URLSearchParams(Object.entries({ q: params.q ?? "", phase: filter.key, contact: params.contact ?? "", ...next }).filter(([, v]) => v));
+    return `/admin/students${sp.size ? `?${sp}` : ""}`;
+  };
+  const tabs = FILTERS.filter((f) => !f.quiet || f.key === filter.key || (f.key === "banned" && all.some(f.test)));
 
   return (
     <div className="space-y-6">
-      {/* Header + Stats */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-foreground">الطلاب</h1>
-          <div className="flex items-center gap-2">
-            <Badge variant="soft">{stats.totalStudents} طالب</Badge>
-            <Badge variant="soft">{stats.totalEnrollments} اشتراك</Badge>
-            {stats.bannedCount > 0 && (
-              <Badge variant="danger">{stats.bannedCount} محظور</Badge>
-            )}
-          </div>
-        </div>
+      <PageHeader title="الطلاب" sub={freshOnly ? "سجّلوا آخر أسبوعين ولسه مبدأوش، ومحدش كلمهم." : undefined}>
+        <form action="/admin/students" role="search" className="relative w-full sm:w-72">
+          {filter.key && <input type="hidden" name="phase" value={filter.key} />}
+          <IconSearch size={17} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input name="q" type="search" defaultValue={params.q} aria-label="ابحث في الطلاب" placeholder={contacts ? "اسم، إيميل، أو رقم…" : "اسم الطالب…"}
+            className="h-11 w-full rounded-lg border border-input bg-background pe-3 ps-10 text-base focus-visible:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 md:text-sm" />
+        </form>
+      </PageHeader>
+      <FilterLinks label="مرحلة الطالب" items={tabs.map((f) => ({ href: href({ phase: f.key, contact: "", page: "" }), label: f.label, count: all.filter(f.test).length, active: f.key === filter.key }))} />
 
-        {/* Quick stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-border bg-background p-4 text-center">
-            <p className="text-2xl font-bold text-foreground">{stats.totalStudents}</p>
-            <p className="text-xs text-muted-foreground mt-1">إجمالي الطلاب</p>
-          </div>
-          <div className="rounded-xl border border-border bg-background p-4 text-center">
-            <p className="text-2xl font-bold text-brand-600">{stats.totalEnrollments}</p>
-            <p className="text-xs text-muted-foreground mt-1">إجمالي الاشتراكات</p>
-          </div>
-          <div className="rounded-xl border border-border bg-background p-4 text-center">
-            <p className="text-2xl font-bold text-green-600">{formatMoney(stats.totalRevenue)}</p>
-            <p className="text-xs text-muted-foreground mt-1">إجمالي الإيرادات</p>
-          </div>
-          <div className="rounded-xl border border-border bg-background p-4 text-center">
-            <p className="text-2xl font-bold text-foreground">
-              {stats.totalCertificates}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">شهادات صادرة</p>
-          </div>
-        </div>
-      </div>
-
-      {students.length === 0 ? (
-        <div className="text-center py-20 text-muted-foreground">
-          <IconSearch className="h-10 w-10 mx-auto mb-2 text-muted-foreground/30" />
-          مفيش طلاب مسجلين لسه
-        </div>
+      {shown.length === 0 ? (
+        <Empty title="مفيش طلاب هنا">{q ? <>مفيش حد بـ &quot;{params.q}&quot;. <Link href={href({ q: "" })} className="font-semibold text-brand-600 hover:underline">امسح البحث</Link></> : "جرّب مرحلة تانية من فوق."}</Empty>
       ) : (
-        <div className="space-y-4">
-          {students.map((student) => {
-            const totalPaid = student.totalPaid;
-            const completedCourses = student.enrollments.filter((e) => e.completedAt).length;
-
-            return (
-              <div
-                key={student.id}
-                className={`rounded-xl border bg-background overflow-hidden ${
-                  student.isBanned ? "border-red-200 bg-red-50/30" : "border-border"
-                }`}
-              >
-                {/* Top row: name + actions */}
-                <div className="flex items-start justify-between gap-4 p-5 pb-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-11 w-11 rounded-full bg-brand-100 flex items-center justify-center shrink-0">
-                      <IconUser className="h-5 w-5 text-brand-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-foreground text-base">
-                          {student.name || "بدون اسم"}
-                        </h3>
-                        {student.isBanned && (
-                          <Badge variant="danger">
-                            <IconBan className="h-3 w-3" />
-                            محظور
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground flex-wrap">
-                        <span className="flex items-center gap-1">
-                          <IconMail className="h-3.5 w-3.5" />
-                          <span dir="ltr" className="truncate max-w-[200px]">{student.email}</span>
-                        </span>
-                        {student.phone && (
-                          <span className="flex items-center gap-1">
-                            <IconPhone className="h-3.5 w-3.5" />
-                            <span dir="ltr">{student.phone}</span>
-                          </span>
-                        )}
+        <>
+          <table className="!mt-2 w-full text-sm">
+            <thead className="text-xs text-muted-foreground">
+              <tr className="border-b border-border">
+                <th scope="col" className="py-3 text-start font-normal">الطالب</th>
+                <th scope="col" className="hidden py-3 text-start font-normal sm:table-cell">الكورس</th>
+                <th scope="col" className="hidden py-3 text-start font-normal lg:table-cell">سجّل</th>
+                <th scope="col" className="hidden py-3 text-start font-normal lg:table-cell">آخر دخول</th>
+                {contacts && <th scope="col" className="w-28 py-3 text-end font-normal"><span className="hidden sm:inline">تواصل</span></th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {shown.map((s) => (
+                <tr key={s.id} className="group relative hover:bg-brand-50/50">
+                  <td className="w-full max-w-0 py-2.5 pe-3 sm:w-[36%]">
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{getInitials(s.name)}</span>
+                      <div className="min-w-0">
+                        <Link href={`/admin/students/${s.id}`} dir="auto" className="block truncate text-right font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                          {s.name}
+                        </Link>
+                        {s.isBanned && <span className="block text-xs font-medium text-red-700">محظور</span>}
+                        {s.email && <p dir="ltr" className="hidden truncate text-right text-xs text-muted-foreground sm:block">{s.email}</p>}
+                        <div className="sm:hidden"><PhaseTag phase={s.phase} done={s.completedLessons} total={s.totalLessons} /></div>
                       </div>
                     </div>
-                  </div>
-
-                  <StudentActions
-                    studentId={student.id}
-                    studentName={student.name || "طالب"}
-                    isBanned={student.isBanned}
-                  />
-                </div>
-
-                {/* Stats grid */}
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-px bg-border mx-5 rounded-lg overflow-hidden mb-4">
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-brand-600">
-                      <IconBook className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{student._count.enrollments}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">كورسات</p>
-                  </div>
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-green-600">
-                      <IconCreditCard className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{totalPaid > 0 ? formatMoney(totalPaid) : "0"}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">مدفوع</p>
-                  </div>
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-foreground">
-                      <IconCertificate className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{student._count.certificates}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">شهادات</p>
-                  </div>
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-foreground">
-                      <IconMessage className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{student._count.posts + student._count.blogComments}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">تفاعلات</p>
-                  </div>
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-foreground">
-                      <IconCalendar className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{formatDate(student.createdAt)}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">انضم</p>
-                  </div>
-                  <div className="bg-background p-3 text-center">
-                    <div className="flex items-center justify-center gap-1 text-foreground">
-                      <IconClock className="h-3.5 w-3.5" />
-                      <span className="font-bold text-sm">{timeAgo(student.lastLoginAt)}</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">آخر دخول</p>
-                  </div>
-                </div>
-
-                {/* Enrolled courses */}
-                {student.enrollments.length > 0 && (
-                  <div className="px-5 pb-4">
-                    <p className="text-xs text-muted-foreground mb-2">الكورسات المشترك فيها:</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {student.enrollments.map((e, i) => (
-                        <Badge
-                          key={i}
-                          variant={e.completedAt ? "default" : "outline"}
-                          className="text-xs"
-                        >
-                          {e.completedAt && <IconCertificate className="h-3 w-3 ml-1" />}
-                          {e.course.title.length > 30
-                            ? e.course.title.slice(0, 30) + "..."
-                            : e.course.title}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Ban reason */}
-                {student.isBanned && student.bannedReason && (
-                  <div className="px-5 pb-4">
-                    <p className="text-xs text-red-600">
-                      سبب الحظر: {student.bannedReason}
-                    </p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  </td>
+                  <td className="hidden py-2.5 pe-3 sm:table-cell"><PhaseTag phase={s.phase} done={s.completedLessons} total={s.totalLessons} /></td>
+                  <td className="hidden py-2.5 pe-3 text-muted-foreground lg:table-cell">{ago(s.createdAt)}</td>
+                  <td className="hidden py-2.5 pe-3 text-muted-foreground lg:table-cell">{s.lastLoginAt ? ago(s.lastLoginAt) : "مدخلش"}</td>
+                  {contacts && (
+                    <td className="py-1.5 text-end">
+                      <div className="relative z-10 inline-flex items-center gap-1">
+                        {s.lastContactAt && <span className="hidden text-xs text-muted-foreground md:inline">اتكلم {ago(s.lastContactAt)}</span>}
+                        {s.phone ? <WhatsAppButton studentId={s.id} name={s.name} phone={s.phone} /> : <span className="whitespace-nowrap text-xs text-muted-foreground">من غير رقم</span>}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <nav aria-label="صفحات القايمة" className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>{plural(rows.length, ["طالب", "طالبين", "طلاب"])}{pages > 1 && `، صفحة ${num(page)} من ${num(pages)}`}</span>
+            <span className="flex gap-2">
+              {page > 1 && <Link href={href({ page: String(page - 1) })} className="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-brand-700 hover:bg-brand-50">السابق</Link>}
+              {page < pages && <Link href={href({ page: String(page + 1) })} className="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-brand-700 hover:bg-brand-50">التالي</Link>}
+            </span>
+          </nav>
+        </>
       )}
     </div>
   );

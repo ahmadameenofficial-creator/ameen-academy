@@ -9,7 +9,7 @@ interface RouteContext {
 
 // تعليم عمولة كمدفوعة
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("commissions");
   if (!session) return unauthorized();
 
   const { id } = await context.params;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 
 interface RouteContext {
   params: Promise<{ videoId: string }>;
@@ -7,10 +7,8 @@ interface RouteContext {
 
 // رفع الفيديو لـ Bunny عبر السيرفر (الـ API Key ميظهرش في البراوزر)
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
-  }
+  const session = await requireAdminApi("courses");
+  if (!session) return unauthorized();
 
   const { videoId } = await context.params;
   const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID!;

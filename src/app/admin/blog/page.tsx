@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { BlogManager } from "./blog-manager";
 
 export const revalidate = 30;
+
+export const metadata = { title: "المدونة" };
 
 async function getPosts() {
   return prisma.blogPost.findMany({
@@ -27,6 +30,7 @@ async function getPosts() {
 }
 
 export default async function AdminBlogPage() {
+  await requireAdmin("blog");
   const posts = await getPosts();
 
   const serialized = posts.map((p) => ({

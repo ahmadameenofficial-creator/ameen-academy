@@ -14,7 +14,7 @@ interface RouteContext {
 }
 
 export async function POST(req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("courses");
   if (!session) return unauthorized();
 
   const { id: courseId } = await context.params;

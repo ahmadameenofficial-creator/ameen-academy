@@ -71,7 +71,7 @@ export function WorkComments({ workId, initial, onCount }: {
       content,
       createdAt: new Date().toISOString(),
       parentId: target ? target.parentId ?? target.id : null,
-      user: { id: me.id, name: me.name || "أنا", image: me.image ?? null, isTeam: me.role === "ADMIN" },
+      user: { id: me.id, name: me.name || "أنا", image: me.image ?? null, isTeam: me.role !== "STUDENT" },
       pending: true,
     };
     // يظهر فوراً، ولو الحفظ فشل النص يرجع مكانه
@@ -129,10 +129,10 @@ export function WorkComments({ workId, initial, onCount }: {
         </span>
         <div className="min-w-0 flex-1">
           <div className={cn("rounded-2xl rounded-ss-md px-4 py-3", item.user.isTeam ? "bg-brand-50" : "bg-muted")}>
-            <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
               {item.user.name}
               {item.user.isTeam && <Badge variant="soft">الأكاديمية</Badge>}
-            </p>
+            </div>
             <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">{item.content}</p>
           </div>
           <div className="flex items-center gap-1 px-2 text-xs text-muted-foreground">

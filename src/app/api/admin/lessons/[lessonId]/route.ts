@@ -20,7 +20,7 @@ interface RouteContext {
 }
 
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("courses");
   if (!session) return unauthorized();
 
   const { lessonId } = await context.params;
@@ -46,7 +46,7 @@ export async function PUT(req: Request, context: RouteContext) {
 }
 
 export async function DELETE(_req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("courses");
   if (!session) return unauthorized();
 
   const { lessonId } = await context.params;

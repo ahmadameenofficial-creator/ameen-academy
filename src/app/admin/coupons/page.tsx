@@ -1,7 +1,12 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { CouponManager } from "./coupon-manager";
 
+export const metadata = { title: "أكواد الخصم" };
+
 export default async function AdminCouponsPage() {
+  await requireAdmin("coupons");
   const coupons = await prisma.coupon.findMany({
     orderBy: { createdAt: "desc" },
     include: { course: { select: { title: true } } },
@@ -14,10 +19,7 @@ export default async function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">أكواد الخصم</h1>
-        <p className="text-muted-foreground mt-1">إدارة كوبونات وأكواد الخصم</p>
-      </div>
+      <PageHeader title="أكواد الخصم" />
 
       <CouponManager
         initialCoupons={coupons.map((c) => ({

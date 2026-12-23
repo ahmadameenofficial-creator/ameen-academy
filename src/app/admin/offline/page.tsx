@@ -1,14 +1,16 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { offlineService } from "@/lib/services";
-import { IconSchool } from "@tabler/icons-react";
 import { OfflineOverview } from "@/components/admin/offline/overview";
 
 export const revalidate = 0;
 
 export const metadata = {
-  title: "الأوفلاين — لوحة التحكم",
+  title: "الأوفلاين",
 };
 
 export default async function AdminOfflinePage() {
+  await requireAdmin("offline");
   const data = await offlineService.getOverview();
 
   // تحويل التواريخ لنصوص عشان الـ client component
@@ -23,10 +25,7 @@ export default async function AdminOfflinePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <IconSchool className="h-6 w-6 text-brand-500" />
-        <h1 className="text-2xl font-bold text-foreground">الأوفلاين</h1>
-      </div>
+      <PageHeader title="الأوفلاين" sub="الجروبات والحضور والأقساط." />
 
       <OfflineOverview
         groups={data.groups}

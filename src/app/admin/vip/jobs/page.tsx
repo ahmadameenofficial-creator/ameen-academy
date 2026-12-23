@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { IconArrowRight, IconBriefcase, IconClock } from "@tabler/icons-react";
@@ -11,6 +12,7 @@ function formatDate(date: Date): string {
 }
 
 export default async function JobsPage() {
+  await requireAdmin("vip");
   const jobs = await prisma.vipJob.findMany({
     orderBy: { postedAt: "desc" },
     take: 30,

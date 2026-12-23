@@ -23,7 +23,7 @@ export default async function DashboardLayout({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = session.user.role !== "STUDENT"; // الفريق كله، وكل دور بيشوف أقسامه بس
 
   // لينك "مجموعتي" بيظهر بس للطلاب المربوطين بمجموعة حضورية
   const offlineStudent = await prisma.offlineStudent.findUnique({

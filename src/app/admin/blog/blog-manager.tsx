@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHeader } from "@/components/admin/page-header";
+
 import { BLOG_CATEGORIES } from "@/lib/blog-topics";
 
 import { useState } from "react";
@@ -103,18 +105,12 @@ export function BlogManager({ initialPosts }: { initialPosts: BlogPost[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">المدونة</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {posts.length} مقال
-          </p>
-        </div>
+      <PageHeader title="المدونة" sub={`${posts.length} مقال`}>
         <Button onClick={() => setShowEditor(true)}>
-          <IconPlus className="h-4 w-4 ml-2" />
+          <IconPlus className="h-4 w-4" />
           مقال جديد
         </Button>
-      </div>
+      </PageHeader>
 
       {posts.length === 0 ? (
         <Card>

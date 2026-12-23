@@ -1,15 +1,17 @@
+import { PageHeader } from "@/components/admin/page-header";
+import { requireAdmin } from "@/lib/admin-guard";
 import { referralService } from "@/lib/services";
 import { formatPrice } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { IconGift } from "@tabler/icons-react";
 import { CommissionPayButton } from "./commission-actions";
 
 export const metadata = {
-  title: "العمولات — لوحة التحكم",
+  title: "العمولات",
 };
 
 export default async function AdminCommissionsPage() {
+  await requireAdmin("commissions");
   const commissions = await referralService.getAdminCommissions();
 
   const pendingTotal = commissions
@@ -21,10 +23,7 @@ export default async function AdminCommissionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <IconGift className="h-6 w-6 text-brand-500" />
-        <h1 className="text-2xl font-bold text-foreground">عمولات الإحالة</h1>
-      </div>
+      <PageHeader title="العمولات" sub="اللي جابوا طلاب عن طريق لينك الإحالة بتاعهم." />
 
       <div className="grid grid-cols-2 gap-4 max-w-md">
         <Card className="p-4">
@@ -57,7 +56,7 @@ export default async function AdminCommissionsPage() {
                     {c.referrer.email}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {new Date(c.createdAt).toLocaleDateString("ar-EG")} — نسبة {c.rate}%
+                    {new Date(c.createdAt).toLocaleDateString("ar-EG-u-nu-latn")} — نسبة {c.rate}%
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">

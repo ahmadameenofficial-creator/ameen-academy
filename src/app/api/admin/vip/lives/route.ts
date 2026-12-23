@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
-  await requireAdmin();
+  await requireAdmin("vip");
   try {
     const body = await req.json();
     const { title, description, scheduledAt, durationMins, meetingUrl, hotSeatUserId } = body;

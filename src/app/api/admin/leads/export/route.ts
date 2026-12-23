@@ -1,12 +1,15 @@
+import { can } from "@/lib/staff-roles";
+import { auditLog } from "@/lib/audit";
 import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 import { leadsService } from "@/lib/services";
 import { LEAD_TIER_LABEL } from "@/lib/services/leads.service";
 
 // تصدير كل العملاء كملف CSV احترافي (بيفتح في Google Sheets / Excel)
 export async function GET() {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("leads");
   if (!session) return unauthorized();
 
+  const showMoney = can(session.user.role, "payments");
   const contacts = await leadsService.getCrmContacts();
 
   const headers = [
@@ -39,13 +42,15 @@ export async function GET() {
       c.inFreeCourse ? "نعم" : "لا",
       c.inFreeCourse ? `${c.freeProgress}%` : "—",
       LEAD_TIER_LABEL[c.leadTier],
-      c.totalPaid > 0 ? String(c.totalPaid / 100) : "0",
+      !showMoney ? "" : c.totalPaid > 0 ? String(c.totalPaid / 100) : "0",
       new Date(c.createdAt).toLocaleString("ar-EG"),
       c.lastLoginAt ? new Date(c.lastLoginAt).toLocaleString("ar-EG") : "—",
     ]
       .map((v) => escape(String(v)))
       .join(","),
   );
+
+  auditLog({ userId: session.user.id, action: "leads.export", details: `${contacts.length} شخص` });
 
   // BOM عشان العربي يظهر صح في Excel
   const csv = "﻿" + [headers.map(escape).join(","), ...rows].join("\r\n");

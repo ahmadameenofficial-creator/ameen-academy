@@ -73,7 +73,7 @@ interface CrmStats {
 }
 
 function formatDate(date: Date | string) {
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -95,7 +95,7 @@ function timeAgo(date: Date | string | null) {
 
 function formatMoney(piasters: number) {
   if (piasters === 0) return "0";
-  return `${(piasters / 100).toLocaleString("ar-EG")} ج.م`;
+  return `${(piasters / 100).toLocaleString("ar-EG-u-nu-latn")} ج.م`;
 }
 
 function toWhatsAppLink(phone: string, message?: string) {

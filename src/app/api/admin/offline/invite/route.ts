@@ -6,7 +6,7 @@ import { requireAdminApi, unauthorized } from "@/lib/admin-api";
 // توليد/إعادة استخدام لينك دعوة الطالب لربط حسابه بالموقع
 // الأدمن بيبعته واتساب — اللينك: /offline/claim?t=<token>
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("offline");
   if (!session) return unauthorized();
 
   try {

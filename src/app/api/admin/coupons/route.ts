@@ -16,7 +16,7 @@ const couponSchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("coupons");
   if (!session) return unauthorized();
 
   try {
@@ -33,7 +33,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("coupons");
   if (!session) return unauthorized();
 
   try {
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("coupons");
   if (!session) return unauthorized();
 
   try {

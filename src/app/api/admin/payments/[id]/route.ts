@@ -12,7 +12,7 @@ interface RouteContext {
 }
 
 export async function PUT(req: Request, context: RouteContext) {
-  const session = await requireAdminApi();
+  const session = await requireAdminApi("payments");
   if (!session) return unauthorized();
 
   const { id } = await context.params;

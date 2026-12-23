@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 interface Ctx { params: Promise<{ id: string }>; }
 
 export async function DELETE(_req: Request, context: Ctx) {
-  await requireAdmin();
+  await requireAdmin("vip");
   const { id } = await context.params;
   try {
     await prisma.vipJob.delete({ where: { id } });

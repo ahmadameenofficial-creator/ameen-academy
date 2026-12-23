@@ -236,7 +236,7 @@ export function PushPrompt() {
   };
 
   return (
-    <aside aria-label="إشعارات الجهاز" className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <aside aria-label="إشعارات الجهاز" className="fixed bottom-4 [body:has(#admin-main)_&]:bottom-20 lg:[body:has(#admin-main)_&]:bottom-4 left-4 right-4 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-100 bg-background p-4 shadow-xl shadow-brand-500/10">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
           <Icon size={22} aria-hidden="true" />

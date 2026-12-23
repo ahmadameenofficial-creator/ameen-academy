@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
@@ -24,6 +25,7 @@ const PLAN_LABELS = {
 };
 
 export default async function MembersPage() {
+  await requireAdmin("vip");
   const members = await prisma.vipMembership.findMany({
     where: { status: "ACTIVE" },
     orderBy: { hotSeatOrder: "asc" },
