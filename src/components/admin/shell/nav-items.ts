@@ -1,6 +1,6 @@
 import {
   IconActivity, IconAddressBook, IconArticle, IconBook, IconBrush, IconCreditCard, IconGift, IconHome, IconMail,
-  IconPalette, IconSchool, IconShieldCheck, IconTag, IconUsers, type Icon,
+  IconPalette, IconSchool, IconShieldCheck, IconStar, IconTag, IconUsers, type Icon,
 } from "@tabler/icons-react";
 import { can, type AccessRole, type Permission } from "@/lib/staff-roles";
 
@@ -26,6 +26,7 @@ const GROUPS: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/admin/works", label: "أعمال الطلبة", icon: IconBrush, needs: "works" },
       { href: "/admin/courses", label: "الكورسات", icon: IconBook, needs: "courses" },
+      { href: "/admin/reviews", label: "آراء الطلبة", icon: IconStar, needs: "courses" },
       { href: "/admin/brief", label: "البريف", icon: IconPalette, needs: "brief" },
       { href: "/admin/blog", label: "المدونة", icon: IconArticle, needs: "blog" },
     ],

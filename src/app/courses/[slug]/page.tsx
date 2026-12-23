@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 import { auth } from "@/auth";
 import { formatPrice, formatDuration, getLevelLabel } from "@/lib/format";
 import { CourseSchema, BreadcrumbSchema } from "@/lib/structured-data";
-import { usersDb } from "@/lib/db";
+import { ratingsDb, usersDb } from "@/lib/db";
+import { firstName } from "@/lib/review";
+import { Stars } from "@/components/shared/stars";
 import { SITE_CONFIG } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +21,6 @@ import {
   IconClock,
   IconBook,
   IconUsers,
-  IconStar,
   IconStarFilled,
   IconPlayerPlay,
   IconLock,
@@ -52,6 +53,7 @@ const getCourse = cache(async (slug: string) => {
       lessons: { select: { id: true } },
       _count: { select: { enrollments: true, ratings: true } },
       ratings: {
+        where: ratingsDb.PUBLIC_REVIEW,
         include: { user: { select: { name: true, image: true } } },
         orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
         take: 6,
@@ -105,20 +107,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Stars({ rating }: { rating: number }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) =>
-        star <= rating ? (
-          <IconStarFilled key={star} className="h-4 w-4 text-amber-500" />
-        ) : (
-          <IconStar key={star} className="h-4 w-4 text-amber-500" />
-        )
-      )}
-    </div>
-  );
-}
-
 export default async function CourseDetailsPage({ params }: Props) {
   const { slug } = await params;
   const course = await getCourse(slug);
@@ -137,9 +125,7 @@ export default async function CourseDetailsPage({ params }: Props) {
 
   const totalLessons = course.lessons.length;
   const avgRating =
-    course.ratings.length > 0
-      ? course.ratings.reduce((s, r) => s + r.rating, 0) / course.ratings.length
-      : 0;
+    course._count.ratings > 0 ? await ratingsDb.getCourseRating(course.id) : 0;
   const discount = course.comparePrice
     ? Math.round(((course.comparePrice - course.price) / course.comparePrice) * 100)
     : 0;
@@ -406,7 +392,7 @@ export default async function CourseDetailsPage({ params }: Props) {
                           </div>
                           <div>
                             <p className="text-sm font-medium text-foreground">
-                              {review.user.name}
+                              {firstName(review.user.name)}
                             </p>
                             <Stars rating={review.rating} />
                           </div>

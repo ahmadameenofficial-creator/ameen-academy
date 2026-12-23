@@ -48,7 +48,9 @@ export function CompletionBanner({ courseId, courseTitle }: { courseId: string; 
 
       setShowNameDialog(false);
       // نفتح الـ PDF في تبويب جديد عشان الطالب يحفظها/يطبعها
-      window.open(`/api/certificates/${data.certificateCode}`, "_blank");
+      // متصفحات الموبايل ممكن تمنع التبويب الجديد، فبنفتحها في نفس الصفحة
+      const url = `/api/certificates/${data.certificateCode}`;
+      if (!window.open(url, "_blank")) window.location.href = url;
     } catch (e) {
       error(e instanceof Error ? e.message : "حصل مشكلة، جرّب تاني");
     } finally {

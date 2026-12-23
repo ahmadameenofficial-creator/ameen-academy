@@ -32,7 +32,7 @@ export async function GET(_req: Request, context: RouteContext) {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="certificate-${code}.pdf"`,
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "private, no-cache",
     },
   });
 }

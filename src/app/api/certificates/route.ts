@@ -73,17 +73,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const existing = await prisma.certificate.findUnique({
-      where: { userId_courseId: { userId: session.user.id, courseId } },
-    });
-
-    if (existing) {
-      return NextResponse.json({
-        certificateCode: existing.certificateCode,
-        message: "الشهادة موجودة بالفعل",
-      });
-    }
-
     // لازم يكون فيه اسم ثلاثي مسجّل — من الطلب الحالي أو من إصدار سابق
     // ولو الاسم المخزّن قديم (عربي مثلاً) بنطلبه تاني بالإنجليزي
     const user = await prisma.user.findUnique({
@@ -102,6 +91,18 @@ export async function POST(req: Request) {
       await prisma.user.update({
         where: { id: session.user.id },
         data: { certificateName: name },
+      });
+    }
+
+    // الشهادة بتتعمل لوحدها مع آخر درس، فالاسم لازم يتسأل عليه قبل ما نرجّعها
+    const existing = await prisma.certificate.findUnique({
+      where: { userId_courseId: { userId: session.user.id, courseId } },
+    });
+
+    if (existing) {
+      return NextResponse.json({
+        certificateCode: existing.certificateCode,
+        message: "الشهادة موجودة بالفعل",
       });
     }
 

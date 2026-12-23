@@ -6,6 +6,7 @@ import { FreeCourseSection } from "@/components/landing/free-course-section";
 import { FeaturesSection } from "@/components/landing/features-section";
 import { TestimonialsSection } from "@/components/landing/testimonials-section";
 import { CtaSection } from "@/components/landing/cta-section";
+import { StudentReviews } from "@/components/shared/student-reviews";
 import { StickyCta } from "@/components/landing/sticky-cta";
 
 export const metadata: Metadata = {
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 3600;
+
 export default function HomePage() {
   return (
     <>
@@ -26,6 +29,7 @@ export default function HomePage() {
         <FreeCourseSection />
         <FeaturesSection />
         <TestimonialsSection />
+        <StudentReviews className="container max-w-5xl py-16" />
         <CtaSection />
       </main>
       <StickyCta />

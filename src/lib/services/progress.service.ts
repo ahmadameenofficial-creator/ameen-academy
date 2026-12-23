@@ -28,7 +28,7 @@ async function checkCourseCompletion(userId: string, courseId: string) {
     progressDb.countLessonsInCourse(courseId),
     progressDb.countCompletedLessons(userId, courseId),
     certificatesDb.findCertificate(userId, courseId),
-    prisma.course.findUnique({ where: { id: courseId }, select: { title: true } }),
+    prisma.course.findUnique({ where: { id: courseId }, select: { title: true, slug: true } }),
   ]);
 
   if (completedLessons >= allLessons && allLessons > 0 && !existingCert) {
@@ -50,7 +50,7 @@ async function checkCourseCompletion(userId: string, courseId: string) {
       type: "CERTIFICATE",
       title: "مبروك! حصلت على شهادة",
       message: `خلصت كورس "${course?.title}" — شهادتك جاهزة للتحميل`,
-      link: `/api/certificates/${certificateCode}`,
+      link: `/dashboard/courses/${course?.slug}`,
     }));
   }
 }

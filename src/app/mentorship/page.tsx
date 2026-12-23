@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { FaqSchema } from "@/lib/structured-data";
+import { StudentReviews } from "@/components/shared/student-reviews";
 import { MentorshipForm } from "./mentorship-form";
 
 export const metadata: Metadata = {
@@ -25,6 +26,8 @@ const FAQS = [
   { q: "لازم أكون بعرف أصمم؟", a: "لأ. بنبدأ من مستواك الحالي، حتى لو لسه بتبدأ." },
   { q: "هل بتضمن لي دخل؟", a: "لأ. أضمن إنك تاخد رأي صريح على شغلك وخطة واضحة، والنتيجة على قد تطبيقك." },
 ];
+
+export const revalidate = 3600;
 
 export default function MentorshipPage() {
   return (
@@ -57,6 +60,8 @@ export default function MentorshipPage() {
 
         <h2 className="mt-12 text-2xl font-extrabold">مش ليك لو</h2>
         <p className="mt-3 leading-8 text-muted-foreground">مستني فلوس من غير تطبيق، أو مش هتقدر تدي ساعات ثابتة في الأسبوع.</p>
+
+        <StudentReviews className="mt-12" />
 
         <h2 className="mt-12 text-2xl font-extrabold">أسئلة بتتسأل</h2>
         {FAQS.map((faq) => (

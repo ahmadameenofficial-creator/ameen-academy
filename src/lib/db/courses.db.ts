@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_REVIEW } from "./ratings.db";
 
 export function findPublishedCourses() {
   return prisma.course.findMany({
@@ -46,6 +47,7 @@ export function findCourseBySlug(slug: string, publishedOnly = false) {
       lessons: { select: { id: true } },
       _count: { select: { enrollments: true, ratings: true } },
       ratings: {
+        where: PUBLIC_REVIEW,
         include: { user: { select: { name: true, image: true } } },
         orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
         take: 6,

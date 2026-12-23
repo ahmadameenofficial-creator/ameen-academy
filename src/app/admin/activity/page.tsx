@@ -8,6 +8,8 @@ export const metadata = { title: "سجل الحركات" };
 
 const ACTIONS: Record<string, string> = {
   "student.contact": "فتح واتساب لطالب",
+  "review.show": "أظهر رأي طالب في الموقع",
+  "review.hide": "أخفى رأي طالب من الموقع",
   "student.ban": "حظر طالب",
   "student.unban": "فك حظر طالب",
   "student.delete": "مسح حساب طالب",

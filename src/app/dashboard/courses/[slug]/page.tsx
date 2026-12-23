@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { coursesDb } from "@/lib/db";
-import { enrollmentsDb, progressDb } from "@/lib/db";
+import { enrollmentsDb, progressDb, ratingsDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 import { formatDuration } from "@/lib/format";
@@ -16,6 +16,7 @@ import {
   IconArrowRight,
 } from "@tabler/icons-react";
 import { CompletionBanner } from "@/components/dashboard/completion-banner";
+import { ReviewForm } from "@/components/dashboard/review-form";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -45,6 +46,9 @@ export default async function CourseContentPage({ params }: Props) {
   );
   const progressPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
+  const finished = progressPercent === 100;
+  const review = finished ? await ratingsDb.findRating(session.user.id, course.id) : null;
+
   return (
     <div className="space-y-6">
       <Link
@@ -70,8 +74,11 @@ export default async function CourseContentPage({ params }: Props) {
         </div>
       </div>
 
-      {progressPercent === 100 && (
-        <CompletionBanner courseId={course.id} courseTitle={course.title} />
+      {finished && (
+        <>
+          <CompletionBanner courseId={course.id} courseTitle={course.title} />
+          <ReviewForm slug={slug} initial={review} />
+        </>
       )}
 
       <div className="space-y-3">

@@ -171,11 +171,12 @@ export interface Todo {
   action: string;
 }
 
-export function pickTodos(role: AccessRole, c: Record<"payments" | "flagged" | "notStarted" | "stalled" | "joins" | "dues", number>): Todo[] {
+export function pickTodos(role: AccessRole, c: Record<"payments" | "flagged" | "notStarted" | "stalled" | "joins" | "dues" | "reviews", number>): Todo[] {
   const all: (Todo & { show: boolean })[] = [
     { key: "payments", show: can(role, "payments"), count: c.payments, noun: ["دفعة", "دفعتين", "دفعات"], detail: "في انتظار تأكيدك عشان الطالب يدخل الكورس", href: "/admin/payments?status=PENDING", action: "راجعها" },
     { key: "joins", show: can(role, "offline"), count: c.joins, noun: ["طلب", "طلبين", "طلبات"], detail: "انضمام للأوفلاين في انتظار موافقتك", href: "/admin/offline", action: "شوف الطلبات" },
     { key: "dues", show: can(role, "offline"), count: c.dues, noun: ["قسط", "قسطين", "أقساط"], detail: "في الأوفلاين ميعاد دفعهم جه", href: "/admin/offline", action: "ابعت تذكير" },
+    { key: "reviews", show: can(role, "courses"), count: c.reviews, noun: ["رأي", "رأيين", "آراء"], detail: "من طلبة خلّصوا الكورس في آخر أسبوعين، ولسه مش ظاهرين في الموقع", href: "/admin/reviews", action: "اقراهم" },
     { key: "flagged", show: can(role, "brief"), count: c.flagged, noun: ["عمل", "عملين", "أعمال"], detail: "عليهم بلاغ ومحتاجين قرارك", href: "/admin/brief", action: "راجعهم" },
     { key: "notStarted", show: can(role, "contacts"), count: c.notStarted, noun: ["طالب", "طالبين", "طلاب"], detail: "من تسجيلات آخر أسبوعين لسه من غير ولا درس، ومحدش كلمهم", href: "/admin/students?phase=not-started&contact=none", action: "كلمهم" },
     { key: "stalled", show: can(role, "contacts"), count: c.stalled, noun: ["طالب", "طالبين", "طلاب"], detail: "في نص الكورس من غير أي حركة من أسبوع أو أكتر", href: "/admin/students?phase=stalled", action: "رجّعهم" },
@@ -190,13 +191,14 @@ export async function getHome(role: AccessRole) {
   const sees = { works: can(role, "works"), students: can(role, "students"), offline: can(role, "offline") };
   const between = (field: string) => [{ [field]: { gte: week } }, { [field]: { gte: lastWeek, lt: week } }];
 
-  const [works, students, payments, flagged, joins, dues, lessonsNow, lessonsBefore] = await Promise.all([
+  const [works, students, payments, flagged, joins, dues, reviews, lessonsNow, lessonsBefore] = await Promise.all([
     sees.works ? getWorks() : null,
     sees.students ? getStudents(role) : null,
     can(role, "payments") ? prisma.payment.count({ where: { status: "PENDING" } }) : 0,
     can(role, "brief") ? prisma.briefSubmission.count({ where: { status: "FLAGGED" } }) : 0,
     sees.offline ? prisma.offlineStudent.count({ where: { status: "PENDING" } }) : 0,
     sees.offline ? prisma.offlineStudent.count({ where: { status: "ACTIVE", nextDueDate: { lte: new Date(now) } } }) : 0,
+    can(role, "courses") ? prisma.rating.count({ where: { isPinned: false, comment: { not: null }, updatedAt: { gte: lastWeek } } }) : 0,
     ...(sees.students
       ? between("completedAt").map((w) => prisma.lessonProgress.count({ where: { isCompleted: true, ...w } }))
       : [0, 0]),
@@ -211,7 +213,7 @@ export async function getHome(role: AccessRole) {
   return {
     waiting: works?.filter((w) => w.waiting) ?? null,
     todos: pickTodos(role, {
-      payments, flagged, joins, dues,
+      payments, flagged, joins, dues, reviews,
       notStarted: students?.filter((s) => s.phase === "not-started" && !s.lastContactAt && !s.isBanned && s.createdAt >= lastWeek).length ?? 0,
       stalled: students?.filter((s) => s.phase === "stalled" && !s.isBanned).length ?? 0,
     }),
