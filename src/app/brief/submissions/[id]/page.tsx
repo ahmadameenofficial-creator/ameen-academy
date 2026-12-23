@@ -17,6 +17,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getInitials, formatDate } from "@/lib/utils";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
+import { listWorkComments } from "@/lib/brief/work-comments";
+import { WorkComments } from "@/components/brief/work-comments";
+import { NotifyMeCard } from "@/components/shared/push-prompt";
 import { SubmissionActions } from "@/components/brief/submission-actions";
 
 interface Props {
@@ -63,7 +66,7 @@ export default async function SubmissionDetailPage({ params }: Props) {
 
   if (!sub || sub.status !== "PUBLISHED") notFound();
 
-  const session = await auth();
+  const [session, comments] = await Promise.all([auth(), listWorkComments(sub.id)]);
   let hasVoted = false;
   if (session?.user?.id) {
     const vote = await prisma.briefVote.findUnique({
@@ -152,6 +155,7 @@ export default async function SubmissionDetailPage({ params }: Props) {
               initialHasVoted={hasVoted}
               shareTitle={`حل ${designerName} لبريف ${sub.brief.title}`}
             />
+            {session?.user?.id === sub.user.id && <NotifyMeCard />}
           </div>
         </div>
 
@@ -207,6 +211,10 @@ export default async function SubmissionDetailPage({ params }: Props) {
             </CardContent>
           </Card>
         )}
+        <section id="comments" className="mt-8 scroll-mt-24">
+          <h2 className="mb-4 text-lg font-bold text-foreground">التعليقات</h2>
+          <WorkComments workId={sub.id} initial={comments} />
+        </section>
       </main>
       <Footer />
     </>

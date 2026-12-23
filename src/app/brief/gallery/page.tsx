@@ -5,6 +5,8 @@ import Link from "next/link";
 import { IconHeart, IconPhoto } from "@tabler/icons-react";
 import { prisma } from "@/lib/prisma";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
+import { countWorkComments } from "@/lib/brief/work-comments";
+import { WorkCardActions } from "@/components/brief/work-card-actions";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 
@@ -48,6 +50,7 @@ export default async function Gallery({ searchParams }: {
     },
   });
   const cards = results.slice(0, perPage);
+  const comments = await countWorkComments(cards.map(c => c.id));
   return <>
     <Navbar />
     <main dir="rtl" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-10">
@@ -77,6 +80,8 @@ export default async function Gallery({ searchParams }: {
                 <p className="text-sm text-muted-foreground">{c.user.name || "طالب"} · {BRIEF_TYPE_LABELS[c.brief.type]}</p>
               </div>
             </Link>
+            <WorkCardActions workId={c.id} comments={comments.get(c.id) ?? 0}
+              title={"تصميم " + (c.user.name || "طالب") + " لبريف " + c.brief.title} />
           </article>)}
         </div>
         {results.length > perPage && <Link className="mt-8 inline-flex rounded-full border px-5 py-2" rel="next"

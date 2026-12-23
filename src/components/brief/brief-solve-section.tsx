@@ -16,6 +16,7 @@ import {
   IconBulb,
   IconUserStar,
 } from "@tabler/icons-react";
+import { offerPush } from "@/components/shared/push-prompt";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, getInitials, formatDate } from "@/lib/utils";
@@ -135,6 +136,7 @@ function SolveForm({ briefId }: { briefId: string }) {
       setNote("");
       setPublish(false);
       if (fileRef.current) fileRef.current.value = "";
+      offerPush(); // أنسب وقت: لسه رافع شغله ومستني رأي الناس
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "حصل خطأ، جرّب تاني");

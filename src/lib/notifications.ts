@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { NotificationType } from "@prisma/client";
-import { sendPushToUser, broadcastPush } from "@/lib/push";
+import { after } from "next/server";
+import { sendPushToUser, broadcastPush, type PushPayload } from "@/lib/push";
 
 // ============ نظام الإشعارات الموحّد ============
 // كل إشعار شخصي بيتسجّل in-app + بيطير Web Push لكل أجهزة المستخدم.
@@ -19,12 +20,15 @@ export async function createNotification({
   title,
   message,
   link,
+  push,
 }: {
   userId: string;
   type: NotificationType;
   title: string;
   message?: string;
   link?: string;
+  /** نص الإشعار على الجهاز، للمحتوى العام بس. من غيره بيطلع نص عام من غير تفاصيل. */
+  push?: PushPayload;
 }) {
   const notification = await prisma.notification.create({
     data: { userId, type, title, message, link },
@@ -34,7 +38,7 @@ export async function createNotification({
   // Private names, previews, payment information and certificate codes stay in-app.
   const mobileTitle = type === "MESSAGE" ? "رسالة جديدة" : "إشعار جديد";
   const mobileLink = type === "MESSAGE" ? "/community/messages" : type === "COMMENT" ? "/community" : "/dashboard";
-  sendPushToUser(userId, {
+  sendPushToUser(userId, push ?? {
     title: mobileTitle,
     body: "افتح أكاديمية أمين عشان تشوف التفاصيل.",
     link: mobileLink,
@@ -88,6 +92,43 @@ export async function notifyCommentReply(
     title: `${replierName} ردّ على تعليقك`,
     message: replyText ? `"${snippet(replyText)}"` : "في رد جديد مستنيك",
     link: "/community",
+  });
+}
+
+/** تعليق أو رد على عمل منشور في معرض الطلبة: جرس + إشعار جهاز، وإيميل لو مفيش جهاز متفعّل */
+export async function notifyWorkComment({ userId, kind, workId, workTitle, actorName, text }: {
+  userId: string;
+  kind: "work" | "reply";
+  workId: string;
+  workTitle: string;
+  actorName: string;
+  text: string;
+}) {
+  const link = `/brief/submissions/${workId}#comments`;
+  const title = kind === "work" ? `${actorName} علّق على تصميمك` : `${actorName} ردّ على تعليقك`;
+  const [devices, unread] = await Promise.all([
+    prisma.pushSubscription.count({ where: { userId } }),
+    prisma.notification.count({ where: { userId, link, isRead: false } }),
+  ]);
+  await createNotification({
+    userId,
+    type: "COMMENT",
+    title,
+    message: `"${snippet(text)}"`,
+    link,
+    // المعرض عام، فالنص نفسه ينفع يظهر على شاشة الموبايل
+    push: { title, body: snippet(text, 140), link, tag: `work:${workId}`, urgent: true },
+  });
+  // إيميل واحد لكل عمل لحد ما يفتح الإشعار، عشان التعليقات الكتير متبقاش إزعاج
+  if (devices || unread) return;
+  after(async () => {
+    try {
+      const { sendWorkCommentEmail } = await import("@/lib/email");
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, isBanned: true } });
+      if (user && !user.isBanned) await sendWorkCommentEmail(user.email, { title, text: snippet(text, 400), workTitle, link });
+    } catch {
+      console.error("[notifications] work comment email failed");
+    }
   });
 }
 

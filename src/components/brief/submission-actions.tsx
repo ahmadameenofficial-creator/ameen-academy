@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { IconHeart, IconHeartFilled, IconShare2, IconCheck } from "@tabler/icons-react";
+import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import { ShareWork } from "@/components/brief/share-work";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +26,10 @@ export function SubmissionActions({
   const [votes, setVotes] = useState(initialVotes);
   const [hasVoted, setHasVoted] = useState(initialHasVoted);
   const [pending, setPending] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   async function toggleVote() {
     if (!canVote) {
-      router.push("/login");
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/brief/submissions/${submissionId}`)}`);
       return;
     }
     if (pending) return;
@@ -52,21 +52,6 @@ export function SubmissionActions({
     }
   }
 
-  async function share() {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: shareTitle, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // المستخدم لغى المشاركة — تجاهل
-    }
-  }
-
   return (
     <div className="flex items-center gap-3">
       <Button
@@ -78,10 +63,7 @@ export function SubmissionActions({
         {hasVoted ? <IconHeartFilled size={18} /> : <IconHeart size={18} />}
         {votes} إعجاب
       </Button>
-      <Button variant="ghost" onClick={share}>
-        {copied ? <IconCheck size={18} /> : <IconShare2 size={18} />}
-        {copied ? "اتنسخ اللينك" : "شارك"}
-      </Button>
+      <ShareWork workId={submissionId} title={shareTitle} />
     </div>
   );
 }

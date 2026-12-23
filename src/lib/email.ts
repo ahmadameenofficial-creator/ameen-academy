@@ -52,6 +52,34 @@ export async function sendPasswordResetEmail(
   }
 }
 
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export async function sendWorkCommentEmail(
+  email: string,
+  { title, text, workTitle, link }: { title: string; text: string; workTitle: string; link: string }
+) {
+  const { error } = await resend.emails.send({
+    from,
+    to: email,
+    subject: title.replace(/[\r\n]+/g, " "),
+    html: `
+      <div dir="rtl" style="font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 16px; background: #faf9ff; text-align: right;">
+        <div style="background: white; border-radius: 16px; padding: 32px 24px;">
+          <p style="color: #A002FF; font-size: 20px; font-weight: 700; margin: 0 0 24px;">أكاديمية أمين</p>
+          <h2 style="color: #1a1a2e; font-size: 20px; margin: 0 0 8px;">${escapeHtml(title)}</h2>
+          <p style="color: #777; font-size: 14px; margin: 0 0 20px;">${escapeHtml(workTitle)}</p>
+          <p style="background: #f6f0ff; border-radius: 12px; padding: 16px; color: #333; font-size: 16px; line-height: 1.8; margin: 0 0 28px;">${escapeHtml(text)}</p>
+          <p style="text-align: center; margin: 0;">
+            <a href="${appUrl}${link}" style="background: #A002FF; color: white; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-size: 16px; font-weight: 600; display: inline-block;">شوف التعليق ورد عليه</a>
+          </p>
+          <p style="color: #888; font-size: 13px; line-height: 1.8; text-align: center; margin: 24px 0 0;">فعّل إشعارات الموقع، والتعليقات هتوصلك على جهازك بدل الإيميل.</p>
+        </div>
+      </div>
+    `,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function sendWelcomeEmail(email: string, name: string) {
   const { error } = await resend.emails.send({
     from,

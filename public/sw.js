@@ -79,6 +79,7 @@ self.addEventListener("push", (event) => {
     data: { link: typeof data.link === "string" ? data.link : "/" },
   };
   if (typeof data.tag === "string") options.tag = data.tag;
+  if (options.tag && data.urgent === true) options.renotify = true;
   event.waitUntil(self.registration.showNotification(title, options));
 });
 

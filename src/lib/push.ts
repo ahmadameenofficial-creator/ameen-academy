@@ -26,6 +26,8 @@ export interface PushPayload {
   body?: string;
   link?: string;
   tag?: string;
+  /** إشعار شخصي: يصحّي الموبايل، ويرن تاني حتى لو بيستبدل إشعار بنفس الـ tag */
+  urgent?: boolean;
 }
 
 const subscriptionSelect = { id: true, endpoint: true, p256dh: true, auth: true, userId: true } as const;
@@ -43,7 +45,7 @@ async function deliver(sub: StoredSubscription, payload: PushPayload) {
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(payload),
-      { TTL: 60 * 60 * 24, timeout: 6500 }
+      { TTL: 60 * 60 * 24, timeout: 6500, ...(payload.urgent ? { urgency: "high" as const } : {}) }
     );
     return "delivered";
   } catch (error) {

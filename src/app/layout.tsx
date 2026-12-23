@@ -6,6 +6,7 @@ import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { OrganizationSchema, WebsiteSchema } from "@/lib/structured-data";
 import { ReferralCapture } from "@/components/referral-capture";
 import { PwaRegister } from "@/components/pwa-register";
+import { PushPrompt } from "@/components/shared/push-prompt";
 import { ScrollToTop } from "@/components/ui/scroll-to-top";
 import "./globals.css";
 
@@ -129,6 +130,12 @@ export default function RootLayout({
         {/* JSON-LD: Organization + Website */}
         <OrganizationSchema />
         <WebsiteSchema />
+        {/* حدث تثبيت التطبيق ممكن يحصل قبل ما React يشتغل، فبنمسكه بدري */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installEvent=e});addEventListener("appinstalled",function(){window.__installEvent=null});`,
+          }}
+        />
         {/* GA4 */}
         <GoogleAnalytics />
       </head>
@@ -138,6 +145,7 @@ export default function RootLayout({
         <Providers>
           {children}
           <ScrollToTop />
+          <PushPrompt />
         </Providers>
       </body>
     </html>
