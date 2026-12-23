@@ -9,7 +9,7 @@ export const SITE_CONFIG = {
     youtube: "https://www.youtube.com/channel/UCdL6IwwVgdND-0fGwHZay_Q",
     instagram: "https://www.instagram.com/Ahmadameenofficial",
     linkedin: "https://www.linkedin.com/in/ahmad-ameen/",
-    portfolio: "https://www.ahmadameen.space/portfolio",
+    portfolio: "https://portfolio.ameen.academy",
   },
 } as const;
 

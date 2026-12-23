@@ -19,7 +19,7 @@ import { Logo } from "@/components/shared/logo";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { AuthButtons } from "./auth-buttons";
-import { NotificationBell } from "./notification-bell";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 const navLinks = [
   { href: ROUTES.home, label: "الرئيسية", icon: IconHome },
@@ -80,7 +80,7 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <NotificationBell />
+          <NotificationsBell />
           <div className="hidden md:block"><AuthButtons /></div>
           <button
             className="rounded-lg p-2 text-foreground transition-colors hover:bg-muted md:hidden"

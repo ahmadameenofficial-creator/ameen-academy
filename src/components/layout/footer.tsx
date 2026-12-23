@@ -36,7 +36,7 @@ const footerLinks = {
 const socials = [
   { icon: IconBrandInstagram, href: "https://www.instagram.com/Ahmadameenofficial", label: "إنستجرام" },
   { icon: IconBrandLinkedin, href: "https://www.linkedin.com/in/ahmad-ameen/", label: "لينكد إن" },
-  { icon: IconWorld, href: "https://www.ahmadameen.space/portfolio", label: "البورتفوليو" },
+  { icon: IconWorld, href: "https://portfolio.ameen.academy", label: "البورتفوليو" },
   { icon: IconBrandWhatsapp, href: "https://wa.me/201090912747", label: "واتساب" },
 ];
 
