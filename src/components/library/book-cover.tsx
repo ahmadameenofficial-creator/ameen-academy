@@ -1,9 +1,12 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { LibraryBook } from "@/lib/data/library-books";
+import { BOOK_COVERS } from "@/lib/data/book-covers";
 
-// ============ غلاف كتاب مصمّم ============
-// بنولّد غلاف أنيق من تدرّج لوني + عنوان — بدل ما نرفع صور أغلفة محمية بحقوق.
-// spine على اليمين (اتجاه RTL) عشان يبان زي كتاب حقيقي.
+// ============ كتاب 3D بالغلاف الحقيقي ============
+// ست وجوه CSS 3D: الغلاف، الكعب (شمال زي الكتب الإنجليزي)، الورق، والضهر.
+// نسبة الغلاف من الصورة، وتخانة الكتاب من عدد صفحاته.
+// الكتاب اللي مالوش غلاف مطبوع بياخد غلاف مصمّم من تدرّج لونه.
 
 export function BookCover({
   book,
@@ -12,44 +15,62 @@ export function BookCover({
   book: LibraryBook;
   className?: string;
 }) {
+  const real = BOOK_COVERS[book.slug];
+  const ratio = real?.ratio ?? 0.7;
+  const width = Math.min(84, 126 * ratio);
+  const depth = 5 + Math.min(book.pages || 160, 450) / 36;
+  const spine = real?.spine ?? book.cover.to;
+  const ink = real && !real.dark ? "#1c1917" : "#ffffff";
+
   return (
     <div
-      className={cn(
-        "book-cover relative aspect-[3/4] w-full overflow-hidden rounded-l-md rounded-r-lg shadow-xl",
-        className
-      )}
-      style={{
-        backgroundImage: `linear-gradient(145deg, ${book.cover.from}, ${book.cover.to})`,
-      }}
+      dir="ltr"
+      className={cn("book-3d relative aspect-[3/4] w-full", className)}
     >
-      {/* الكعب (spine) على اليمين */}
-      <div className="absolute inset-y-0 right-0 w-2.5 bg-black/25" aria-hidden />
-      <div className="absolute inset-y-0 right-2.5 w-px bg-white/20" aria-hidden />
-
-      {/* لمعة زجاجية بتكنس على الغلاف */}
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/25"
-        aria-hidden
-      />
-      {/* دائرة ضوء خفيفة فوق */}
-      <div
-        className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-white/15 blur-2xl"
-        aria-hidden
-      />
-
-      {/* المحتوى — العنوان إنجليزي فبنخليه LTR */}
-      <div
-        dir="ltr"
-        className="relative flex h-full flex-col p-4 pr-6 text-left text-white"
+        className="book-3d__body"
+        style={
+          {
+            width: `${width}%`,
+            aspectRatio: ratio,
+            "--d": `${depth}cqw`,
+          } as React.CSSProperties
+        }
       >
-        <div className="h-1 w-8 rounded-full bg-white/60" aria-hidden />
-        <div className="mt-auto">
-          <h3 className="text-[15px] font-extrabold leading-tight tracking-tight drop-shadow-sm">
-            {book.title}
-          </h3>
-          <p className="mt-2 text-[11px] font-medium text-white/75">
-            {book.author}
-          </p>
+        <div className="book-3d__back" style={{ backgroundColor: spine }} aria-hidden />
+        <div className="book-3d__pages" aria-hidden />
+        <div
+          className="book-3d__spine"
+          style={{ backgroundColor: spine, color: ink }}
+          aria-hidden
+        >
+          <span>{book.title}</span>
+        </div>
+        <div className="book-3d__front">
+          {real ? (
+            <Image
+              src={`/images/books/${book.slug}.webp`}
+              alt={`غلاف كتاب ${book.title}`}
+              fill
+              sizes="(max-width: 640px) 42vw, 260px"
+              className="object-cover"
+            />
+          ) : (
+            <div
+              className="flex h-full flex-col p-[9cqw] text-left text-white"
+              style={{
+                backgroundImage: `linear-gradient(145deg, ${book.cover.from}, ${book.cover.to})`,
+              }}
+            >
+              <span className="text-[10cqw] font-extrabold leading-tight">
+                {book.title}
+              </span>
+              <span className="mt-auto text-[6cqw] font-medium text-white/80">
+                {book.author}
+              </span>
+            </div>
+          )}
+          <span className="book-3d__light" aria-hidden />
         </div>
       </div>
     </div>

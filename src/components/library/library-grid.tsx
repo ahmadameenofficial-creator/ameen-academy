@@ -68,15 +68,15 @@ export function LibraryGrid() {
   return (
     <section className="container relative pb-24">
       {/* ===== فلتر التصنيفات ===== */}
-      <div className="sticky top-16 z-20 -mx-4 mb-10 bg-background/80 px-4 py-4 backdrop-blur-md">
-        <div className="flex flex-wrap justify-center gap-2">
+      <div className="sticky top-16 z-20 -mx-4 mb-8 bg-background/80 px-4 py-3 backdrop-blur-md">
+        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden">
           {BOOK_CATEGORIES.map((cat) => {
             const isActive = cat === activeCat;
             return (
               <button
                 key={cat}
                 onClick={() => setActiveCat(cat)}
-                className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   isActive
                     ? "text-white"
                     : "text-muted-foreground hover:text-foreground"
@@ -103,7 +103,7 @@ export function LibraryGrid() {
       {/* ===== الجريد ===== */}
       <motion.div
         layout
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4"
       >
         <AnimatePresence mode="popLayout">
           {books.map((book, i) => (
@@ -119,19 +119,13 @@ export function LibraryGrid() {
                 delay: reduce ? 0 : Math.min(i * 0.04, 0.4),
                 ease: "easeOut",
               }}
-              whileHover={reduce ? undefined : { y: -8 }}
               className="group flex flex-col text-right focus:outline-none"
             >
-              {/* الغلاف بـ tilt 3D */}
-              <motion.div
-                style={{ transformPerspective: 900 }}
-                whileHover={reduce ? undefined : { rotateY: -10, scale: 1.03 }}
-                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className="relative"
-              >
+              {/* كتاب 3D بالغلاف الحقيقي — بيلف مع الماوس أو اللمس */}
+              <div className="relative">
                 <BookCover book={book} />
                 {/* شارة الإتاحة */}
-                <div className="absolute -top-2 right-2">
+                <div className="absolute -top-2 right-0 z-10">
                   {book.access === "buy" ? (
                     <Badge variant="soft" className="shadow-sm">
                       ترشيح
@@ -142,10 +136,10 @@ export function LibraryGrid() {
                     </Badge>
                   )}
                 </div>
-              </motion.div>
+              </div>
 
               {/* بيانات مختصرة */}
-              <div className="mt-3 flex flex-1 flex-col">
+              <div className="mt-5 flex flex-1 flex-col">
                 <h3 className="line-clamp-1 text-sm font-bold text-foreground transition-colors group-hover:text-brand-600">
                   {book.arabicTitle}
                 </h3>

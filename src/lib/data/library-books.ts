@@ -25,7 +25,7 @@ export interface LibraryBook {
   level: "مبتدئ" | "متوسط" | "متقدم";
   year: number;
   pages: number;
-  /** تدرّج لون الغلاف — بنولّد غلاف مصمّم بدل ما نرفع صورة غلاف محمية */
+  /** ألوان خلفية التفاصيل، والغلاف البديل للكتاب اللي مالوش غلاف مطبوع (الأغلفة الحقيقية في book-covers.ts) */
   cover: { from: string; to: string };
   /** سطر واحد بيتعرض على الكارت */
   tagline: string;
