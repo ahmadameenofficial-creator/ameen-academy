@@ -6,7 +6,7 @@ import { loadBook } from "./book";
 import { saleEmail } from "./email";
 import { claimSales, enroll, findCourse } from "./claim";
 import { callSheet } from "./sheet";
-import { addMonths, cairoClock, cairoDay, PACKS, type SaleRow, type Step, type StepState } from "./shared";
+import { addMonths, cairoClock, cairoDay, packInfo, type SaleRow, type Step, type StepState } from "./shared";
 
 const FROM = process.env.EMAIL_FROM || "Ameen Academy <noreply@ameen.academy>";
 const STALE_MS = 2 * 60_000; // السيرفر بيقف بعد دقيقة، فاللي عدّى دقيقتين وقف في النص
@@ -27,33 +27,35 @@ export interface SaleInput {
   book: boolean;
   course: boolean;
   paid: boolean;
+  start: string; // التجديد بيبدأ بعد ما القديم يخلص. فاضي = من يوم الدفع
   confirmed: boolean; // قال إنها بيعة تانية لنفس الإيميل
 }
 
 const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
-/** اللي بيتغير لحظة الدفع: الاشتراك بيبدأ من النهارده بتوقيت القاهرة */
-function paidData(s: { pack: string; wantBook: boolean; wantCourse: boolean }) {
+/** اللي بيتغير لحظة الدفع: الاشتراك بيبدأ من النهارده بتوقيت القاهرة، أو من آخر القديم */
+function paidData(s: { pack: string; wantBook: boolean; wantCourse: boolean; startsOn: Date | null }) {
   const today = cairoDay();
-  const months = PACKS.find((p) => p.name === s.pack)?.months ?? 0;
+  const months = packInfo(s.pack)?.months ?? 0;
+  const start = months && s.startsOn && day(s.startsOn)! > today ? day(s.startsOn)! : today;
   return {
     status: "PAID",
     paidAt: new Date(),
-    startsOn: new Date(today),
-    endsOn: months ? new Date(addMonths(today, months)) : null,
+    startsOn: new Date(start),
+    endsOn: months ? new Date(addMonths(start, months)) : null,
     courseStep: s.wantCourse ? "todo" : "none",
     emailStep: s.wantBook || s.wantCourse ? "todo" : "none",
     sheetStep: "todo",
   };
 }
 
-export async function recentSale(email: string, exceptId: string) {
-  return prisma.canvaSale.findFirst({ where: { email, id: { not: exceptId }, createdAt: { gte: new Date(Date.now() - DAY) } }, orderBy: { createdAt: "desc" } });
+export async function recentSale(email: string, pack: string, exceptId: string) {
+  return prisma.canvaSale.findFirst({ where: { email, pack, status: { not: "CANCELLED" }, id: { not: exceptId }, createdAt: { gte: new Date(Date.now() - DAY) } }, orderBy: { createdAt: "desc" } });
 }
 
 /** البيعة وسجل الحركات بيتحفظوا مع بعض. نفس الرقم مرتين = بيعة واحدة */
 export async function createSale(input: SaleInput, userId: string) {
-  const wants = { pack: input.pack, wantBook: input.book, wantCourse: input.course };
+  const wants = { pack: input.pack, wantBook: input.book, wantCourse: input.course, startsOn: input.start ? new Date(input.start) : null };
   try {
     await prisma.$transaction([
       prisma.canvaSale.create({
@@ -84,6 +86,14 @@ export async function markPaid(id: string, userId: string) {
     if (!sale) return;
     const { count } = await tx.canvaSale.updateMany({ where: { id, status: "PENDING" }, data: paidData(sale) });
     if (count) await tx.auditLog.create({ data: { userId, action: "sale.paid", target: id, details: `${sale.pack} (${sale.email})` } });
+  });
+}
+
+/** إلغاء اللي لسه مدفعش بس. البيعة المدفوعة ليها فلوس وإيميل، فمبتتلغيش من هنا */
+export async function cancelSale(id: string, userId: string) {
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.canvaSale.updateMany({ where: { id, status: "PENDING" }, data: { status: "CANCELLED", sheetStep: "todo" } });
+    if (count) await tx.auditLog.create({ data: { userId, action: "sale.cancelled", target: id } });
   });
 }
 
@@ -178,11 +188,13 @@ async function writeSheet(id: string) {
   const out = await callSheet({
     action: "sale",
     id,
-    status: sale.status === "PAID" ? "paid" : "pending",
+    status: sale.status === "PAID" ? "paid" : sale.status === "CANCELLED" ? "cancelled" : "pending",
+    months: packInfo(sale.pack)?.months ?? 0,
+    start: day(sale.startsOn),
     force: sale.sheetForce,
     client: true,
     book: day(sale.bookSentOn),
-    item: { t: "in", d: day(sale.startsOn) ?? cairoDay(when), h: cairoClock(when), a: sale.amount, c: "", w: sale.method, n: "" },
+    item: { t: "in", d: cairoDay(when), h: cairoClock(when), a: sale.amount, c: "", w: sale.method, n: "" },
     sale: { email: sale.email, user: sale.whatsapp ?? "", phone: sale.phone ?? "", pack: sale.pack, note: sale.notes ?? "" },
   });
   if (out?.ok) return;
@@ -190,6 +202,11 @@ async function writeSheet(id: string) {
   if (out?.error === "key") throw new StepError("المفتاح السري بتاع الشيت غلط");
   if ((out?.error === "layout" || out?.error === "bad") && out.detail) throw new StepError(out.detail.slice(0, 200));
   throw new StepError("الشيت مردش. جرّب تاني.");
+}
+/** قراية بس من شيت الاشتراكات */
+export async function readSubs() {
+  const out = await callSheet({ action: "subs" }, 50_000);
+  return out?.ok && out.subs ? { subs: out.subs, test: out.mode === "test" } : null;
 }
 export const DUP_IN_SHEET = "نفس الإيميل متسجل في الشيت من يوم أو أقل";
 
@@ -201,7 +218,7 @@ export async function listSales(): Promise<SaleRow[]> {
       (state === "todo" || state === "running") && s.updatedAt.getTime() < old ? { state: "failed" as const, error: "وقفت في النص. جرّب تاني." } : { state: state as StepState, error };
     return {
       id: s.id, email: s.email, phone: s.phone, whatsapp: s.whatsapp, pack: s.pack, amount: s.amount, method: s.method,
-      wantBook: s.wantBook, wantCourse: s.wantCourse, paid: s.status === "PAID", createdAt: s.createdAt.toISOString(), endsOn: day(s.endsOn),
+      wantBook: s.wantBook, wantCourse: s.wantCourse, paid: s.status === "PAID", cancelled: s.status === "CANCELLED", createdAt: s.createdAt.toISOString(), endsOn: day(s.endsOn),
       steps: { course: one(s.courseStep, s.courseError), email: one(s.emailStep, s.emailError), sheet: one(s.sheetStep, s.sheetError) },
     };
   });

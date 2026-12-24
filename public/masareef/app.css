@@ -79,14 +79,17 @@ dd{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .sums td{font-weight:700}
 .report{padding:20px;margin-top:12px}
 .report>p{color:var(--soft);font-size:15px}
-.bar{margin-top:16px}
-.bar div{display:flex;justify-content:space-between;gap:10px}
+.bar{display:block;width:100%;padding:0;margin-top:16px;text-align:start}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar .than{display:block;margin:4px 0 0}
+.inner{border-inline-start:2px solid var(--line);padding-inline-start:10px;margin-bottom:8px}
+.inner .panel{box-shadow:none;padding:0 6px}
 .bar i{display:block;height:8px;margin-top:6px;border-radius:4px;background:var(--tint);min-width:4px}
 .bar small{color:var(--soft);font-size:14px;margin-inline-start:10px}
 
 .dock{position:fixed;inset-inline:0;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 32px),488px);margin:auto;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;padding:6px;border-radius:32px;border:1px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(29,29,31,.16)}
-.dock button{min-height:52px;border-radius:26px;font-weight:700;font-size:17px}
-.dock button:first-child,.pill{background:var(--ink);color:#fff}
+.dock button,.dock a{display:grid;place-items:center;text-decoration:none;color:inherit;min-height:52px;border-radius:26px;font-weight:700;font-size:17px}
+.dock button:first-child,.pill,.mini{background:var(--ink);color:#fff}
 .dock button:active,.pill:active{opacity:.75}
 
 dialog{position:fixed;inset:auto 0 0;width:100%;max-width:520px;max-height:94dvh;margin:auto auto 0;overflow:auto;border:0;border-radius:28px 28px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom) + 18px);color:var(--ink);background:var(--bg)}
@@ -116,3 +119,34 @@ legend,.field span{font-size:15px;color:var(--soft);margin-bottom:6px}
 .ghost{background:var(--fill)}
 #toast{position:fixed;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom) + 100px);max-width:400px;margin:auto;padding:8px 20px;min-height:50px;border-radius:25px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:3}
 #toast button{min-height:40px;font-weight:700;text-decoration:underline}
+
+.net.over{color:var(--bad)}
+.meter{margin-top:10px;font-size:15px;color:var(--soft)}
+.meter div{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-bottom:6px}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.meter.over i{background:var(--bad)}
+.bills{margin-bottom:16px}
+.bills .title{padding-bottom:2px}
+.strong,.install strong{font-weight:700;color:var(--ink)}
+.install strong{display:block}
+.link{color:var(--tint);font-weight:700;min-height:44px;padding:0 6px}
+.chips .link{border-color:transparent;background:none}
+.bill{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0}
+.bill+.bill{border-top:1px solid var(--line)}
+.bill>span{flex:1;min-width:0}
+.bill strong{display:block;font-weight:400;font-size:17px;overflow-wrap:anywhere}
+.bill small{color:var(--soft);font-size:14px}
+.bill small.bad{color:var(--bad)}
+.bill small.wait{color:var(--tint)}
+.mini{min-height:44px;padding:0 18px;border-radius:22px;font-weight:700}
+.hint{font-size:14px;color:var(--soft);padding:6px 6px 0}
+dialog .hint{padding:0 0 12px}
+h3{font-size:17px;margin-top:8px}
+.wide{width:100%;margin-top:10px}
+.find input{width:100%;height:48px;padding:0 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);-webkit-appearance:none;appearance:none}
+.chips button bdi{margin-right:8px;font-size:14px;font-weight:400;opacity:.7;font-variant-numeric:tabular-nums}
+.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.slide::-webkit-scrollbar{display:none}
+.slide button{flex:none;white-space:nowrap}
+.stick{position:sticky;bottom:calc(-1*(env(safe-area-inset-bottom) + 18px));margin:0 -20px calc(-1*(env(safe-area-inset-bottom) + 18px));padding:10px 20px calc(env(safe-area-inset-bottom) + 14px);background:var(--bg)}
+.stick .ghost{padding:0 16px}

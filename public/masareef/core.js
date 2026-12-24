@@ -54,7 +54,40 @@
   }
   /** للخانة الصغيرة: 12,500 تبقى 12.5k */
   const short = (v) => (v >= 1e6 ? `${(v / 1e5).toFixed(v < 1e7 ? 1 : 0).replace(/\.0$/, "")}k` : Math.round(v / 100).toLocaleString("en-US"));
-  const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-  root.Core = { parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, isEmail };
+  const sumA = (list) => list.reduce((s, x) => s + x.a, 0);
+  /**
+   * خطة الشهر الحالي: الالتزام بيتعرف إنه اتدفع من مصروف في الشيت ملاحظته نفس اسم الالتزام.
+   * المصروف اليومي = اللي فاضل من السقف مقسوم على الأيام الباقية، والالتزامات برّه السقف.
+   */
+  function plan(p, items, today) {
+    const m = today.slice(0, 7), [y, mo] = m.split("-").map(Number), days = new Date(y, mo, 0).getDate();
+    const out = items.filter((x) => x.t === "out" && x.d.startsWith(m)), name = (x) => String(x.n || "").trim();
+    const bills = p.bills.filter((b) => !b.until || b.until >= m).map((b) => {
+      const [uy, um] = (b.until || m).split("-").map(Number);
+      return { ...b, due: `${m}-${pad(Math.min(b.day, days))}`, left: Math.max(0, b.a - sumA(out.filter((x) => name(x) === b.name))), months: b.until ? (uy - y) * 12 + um - mo + 1 : 0 };
+    }).sort((q, r) => q.due.localeCompare(r.due));
+    const free = out.filter((x) => !p.bills.some((b) => b.name === name(x)));
+    const before = sumA(free.filter((x) => x.d < today)), now = sumA(free.filter((x) => x.d === today));
+    const share = Math.max(0, Math.floor((p.limit - before) / (days - Number(today.slice(8)) + 1) / 100) * 100);
+    return { bills, owed: sumA(bills.map((b) => ({ a: b.left }))), spent: sumA(free), today: share - now, share };
+  }
+  /** المصاريف اللي اتكررت بنفس المبلغ والقسم والمحفظة في آخر شهرين */
+  function usual(items, today, skip = []) {
+    const since = plusDays(today, -60), seen = new Map();
+    for (const x of items) {
+      if (x.t !== "out" || x.d < since || skip.includes(x.n)) continue;
+      const k = [x.a, x.c, x.w, x.n].join("|"), o = seen.get(k) || { a: x.a, c: x.c, w: x.w, n: x.n, times: 0 };
+      o.times++;
+      seen.set(k, o);
+    }
+    return [...seen.values()].filter((o) => o.times > 1).sort((p, q) => q.times - p.times).slice(0, 5);
+  }
+  /** عشان «اكل» تلاقي «أكل» */
+  const plain = (s) => latin(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+  function search(items, text) {
+    const words = plain(text).split(/\s+/).filter(Boolean);
+    return items.filter((x) => { const s = plain([x.n, x.c, x.w, x.a / 100].join(" ")); return words.every((w) => s.includes(w)); });
+  }
+  root.Core = { parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, usual, search };
   if (typeof module !== "undefined") module.exports = root.Core;
 })(typeof window === "undefined" ? globalThis : window);

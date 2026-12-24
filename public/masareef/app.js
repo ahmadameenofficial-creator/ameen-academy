@@ -1,11 +1,7 @@
 const C = window.Core;
 const $ = (id) => document.getElementById(id);
 const WALLETS = ["ورقي", "إنستا", "فودافون كاش", "إنستا المشرق", "الورشة"];
-const PAY = ["إنستا", "فودافون كاش"];
 const CATS = ["أكل", "أكل الشغل", "طلبات البيت", "مواصلات", "مشتريات", "إعلانات", "اشتراكات", "مصاريف ثابتة شهرية", "دين", "رسوم", "هدايا", "صدقة", "صحة", "مصروف شخصي", "أهل"];
-const SERVICES = ["GPT", "CapCut"];
-const PACKS = ["كانفا + الكتاب", "كانفا فقط", "كانفا فقط - شهر", "كانفا فقط - شهرين", "كتاب", ...SERVICES];
-const TERMS = ["شهر", "3 شهور", "6 شهور", "سنة"];
 const API = "/api/admin/money";
 const LOGIN = "/login?callbackUrl=/masareef/index.html";
 
@@ -23,6 +19,9 @@ let out = false; // مش مسجّل دخوله
 let trouble = "";
 let editing = null;
 let draft = {};
+let openCat = ""; // القسم المفتوح في «راحت فين؟»
+let more = false; // «احفظ وسجّل كمان»
+const NO_PLAN = { limit: 0, bills: [] };
 const from = () => `${C.shiftMonth(C.dayKey().slice(0, 7), -12)}-01`;
 
 // ---------- الكلام مع الشيت ----------
@@ -156,26 +155,70 @@ function render() {
   const list = C.inPeriod(items, month);
   const sum = C.totals(list);
   const current = month === now.slice(0, 7);
+  const p = C.plan(data.plan ?? NO_PLAN, items, now);
   $("month").textContent = fmt(at(`${month}-01`), { month: "long", year: "numeric" });
-  document.querySelector(".label").textContent = current ? "خرج الشهر ده" : "خرج في الشهر";
   $("next").disabled = month >= now.slice(0, 7);
   $("prev").disabled = month <= from().slice(0, 7);
-  $("sum-out").style.setProperty("--len", Math.max(7, C.money(sum.out).length));
-  $("sum-out").replaceChildren(ltr(C.money(sum.out)), el("small", { textContent: "جنيه" }));
+  // لو محدد سقف، أهم رقم هو اللي ينفع يتصرف النهارده. غير كده اللي خرج في الشهر
+  const daily = current && data.plan?.limit > 0;
+  const over = daily && p.today < 0;
+  const big = C.money(daily ? p.today : sum.out);
+  $("label").textContent = daily ? (over ? "عدّيت مصروف النهارده بـ" : "تقدر تصرف النهارده") : current ? "خرج الشهر ده" : "خرج في الشهر";
+  $("big").classList.toggle("over", over);
+  $("big").style.setProperty("--len", Math.max(7, big.length));
+  $("big").replaceChildren(ltr(big), el("small", { textContent: "جنيه" }));
+  $("meter").hidden = !daily;
+  if (daily) {
+    $("meter").firstElementChild.firstElementChild.style.width = `${Math.min(100, (p.spent / data.plan.limit) * 100)}%`;
+    $("meter").classList.toggle("over", p.spent > data.plan.limit);
+    const rest = data.plan.limit - p.spent;
+    $("meter").lastElementChild.replaceChildren(rest < 0 ? "عدّيت سقف الشهر بـ " : "فاضل من سقف الشهر ", ltr(C.money(rest)), " من ", ltr(C.money(data.plan.limit)));
+  }
+  $("out-box").hidden = !daily;
+  $("sum-out").replaceChildren(ltr(C.money(sum.out)));
   $("sum-in").replaceChildren(ltr(C.money(sum.in)));
   $("net").replaceChildren(ltr(C.signed(sum.net)));
-  $("today-box").hidden = !current;
+  $("today-box").hidden = !current || daily;
   $("today").replaceChildren(ltr(C.money(C.totals(C.inPeriod(items, now)).out)));
+  billsView(p, current, now);
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
   $("app").classList.toggle("out", out);
   $("refresh").classList.toggle("busy", !!busy);
   status();
-  // رصيد الشيت + اللي لسه موصلوش
+  $("wallets-box").hidden = !data.balances.length;
+  $("balances").replaceChildren(...balances().map(([w, b]) => { return el("div", { className: b < 0 ? "minus" : "" }, el("span", { textContent: w }), el("b", {}, ltr(b < 0 ? C.signed(b) : C.money(b)))); }));
+  $("view").replaceChildren(...(view === "cal" ? calView(items) : view === "list" ? listView(list, items) : reportView(list, sum, items)));
+  $("find").hidden = view !== "list" || out;
+}
+/** رصيد الشيت + اللي لسه موصلوش */
+function balances() {
   const extra = {};
   for (const { item } of queue) extra[item.w] = (extra[item.w] || 0) + (item.t === "in" ? item.a : -item.a);
-  $("wallets-box").hidden = !data.balances.length;
-  $("balances").replaceChildren(...data.balances.map(([w, v]) => { const b = v + (extra[w] || 0); return el("div", { className: b < 0 ? "minus" : "" }, el("span", { textContent: w }), el("b", {}, ltr(b < 0 ? C.signed(b) : C.money(b)))); }));
-  $("view").replaceChildren(...(view === "cal" ? calView(items) : view === "list" ? listView(list) : reportView(list, sum, items)));
+  return data.balances.map(([w, v]) => [w, v + (extra[w] || 0)]);
+}
+/** اللي لسه عليه الشهر ده. اللي اتدفع بيختفي من القايمة ويتعد بس */
+function billsView(p, current, now) {
+  const box = $("bills-box");
+  box.hidden = !current || out || !("plan" in data);
+  if (box.hidden) return;
+  const due = p.bills.filter((b) => b.left), paid = p.bills.length - due.length;
+  const edit = el("button", { type: "button", className: "link", textContent: "تعديل" });
+  edit.onclick = openPlan;
+  if (!p.bills.length && !data.plan?.limit) {
+    const go = el("button", { type: "button", className: "pill", textContent: "ابدأ" });
+    go.onclick = openPlan;
+    return box.replaceChildren(el("div", { className: "card install" }, el("p", {}, el("strong", { textContent: "اعرف تقدر تصرف كام كل يوم" }), "حدد سقف الشهر والأقساط اللي عليك."), go));
+  }
+  const rows = due.map((b) => {
+    const days = Math.round((at(b.due) - at(now)) / 864e5);
+    const when = days < 0 ? `عدّى ميعاده، كان يوم ${b.day}` : days === 0 ? "النهارده" : days === 1 ? "بكرة" : days === 2 ? "بعد بكرة" : `يوم ${b.day}، بعد ${days} ${days < 11 ? "أيام" : "يوم"}`;
+    const pay = el("button", { type: "button", className: "mini", textContent: "ادفع" });
+    pay.setAttribute("aria-label", `سجّل دفع ${b.name}`);
+    pay.onclick = () => openSheet("out", null, { a: b.left, c: b.c, w: b.w, n: b.name });
+    return el("div", { className: "bill" }, el("span", {}, el("strong", { textContent: b.name }), el("small", { className: days < 0 ? "bad" : days < 3 ? "wait" : "", textContent: when + (b.left < b.a ? `، فاضل من ${C.money(b.a)}` : "") })), ltr(C.money(b.left), "num"), pay);
+  });
+  const head = el("div", { className: "title between" }, el("span", {}, due.length ? "لسه عليك الشهر ده " : p.bills.length ? "دفعت كل التزامات الشهر" : "مفيش التزامات متسجلة", ...(due.length ? [ltr(C.money(p.owed), "strong")] : [])), edit);
+  box.replaceChildren(head, ...(rows.length ? [el("div", { className: "panel" }, ...rows)] : []), ...(paid && due.length ? [el("p", { className: "hint", textContent: `اتدفع ${paid} من ${p.bills.length}` })] : []));
 }
 function status() {
   const bad = queue.filter((q) => q.err).length;
@@ -216,7 +259,13 @@ function calView(items) {
     el("tbody", {}, row(picked === now ? "النهارده" : fmt(at(picked), { day: "numeric", month: "long" }), day), row("الأسبوع", items.filter((x) => week.includes(x.d))), row("الشهر", C.inPeriod(items, month))));
   return [cal, table, ...(day.length ? days(day) : empty("مفيش حركة في اليوم ده", "دوس على يوم تاني، أو سجّل من الزراير اللي تحت."))];
 }
-function listView(list) {
+function listView(list, items) {
+  const text = $("search").value.trim();
+  if (text) {
+    const found = C.search(items, text), t = C.totals(found);
+    if (!found.length) return empty("مفيش نتيجة", "جرّب كلمة من الملاحظة، أو اسم القسم، أو المبلغ.");
+    return [el("p", { className: "hint" }, "في آخر سنة: خرج ", ltr(C.money(t.out), "strong"), "، دخل ", ltr(C.money(t.in), "strong")), ...days(found)];
+  }
   return list.length ? days(list) : empty("مفيش حركة في الشهر ده", "سجّل أول واحدة من الزراير اللي تحت.");
 }
 function days(list) {
@@ -236,22 +285,32 @@ function days(list) {
 function reportView(list, sum, items) {
   const cats = C.byCategory(list);
   if (!cats.length) return empty("لسه مفيش مصاريف في الشهر ده", "أول ما تسجّل، هتشوف هنا الفلوس راحت في إيه.");
-  const last = C.totals(C.inPeriod(items, C.shiftMonth(month, -1))).out;
-  const box = el("section", { className: "report" }, el("p", { textContent: last ? `الشهر اللي قبله خرج ${C.money(last)} جنيه` : "مرتبة من الأكبر للأصغر" }));
+  const prev = C.inPeriod(items, C.shiftMonth(month, -1));
+  const last = C.totals(prev).out;
+  const before = new Map(C.byCategory(prev));
+  const box = el("section", { className: "report" }, el("p", { textContent: last ? `الشهر اللي قبله خرج ${C.money(last)} جنيه` : "دوس على أي قسم تشوف تفاصيله" }));
   for (const [name, v] of cats) {
     const bar = el("i");
     bar.style.width = `${(v / cats[0][1]) * 100}%`;
     const pct = (v / sum.out) * 100;
-    box.append(el("div", { className: "bar" }, el("div", {}, el("span", { textContent: name }), el("span", {}, ltr(C.money(v), "num"), el("small", { textContent: pct < 1 ? "أقل من 1%" : `${Math.round(pct)}%` }))), bar));
+    const old = before.get(name) || 0;
+    const than = last ? (!old ? "مكانش موجود الشهر اللي قبله" : v === old ? "زي الشهر اللي قبله" : `${v > old ? "أكتر" : "أقل"} من الشهر اللي قبله بـ ${C.money(v - old)}`) : "";
+    const open = name === openCat;
+    const b = el("button", { type: "button", className: "bar" }, el("span", { className: "between" }, el("span", { textContent: name }), el("span", {}, ltr(C.money(v), "num"), el("small", { textContent: pct < 1 ? "أقل من 1%" : `${Math.round(pct)}%` }))), bar, ...(than ? [el("small", { className: "than", textContent: than })] : []));
+    b.setAttribute("aria-expanded", open);
+    b.onclick = () => { openCat = open ? "" : name; render(); [...$("view").querySelectorAll(".bar")].find((x) => x.firstElementChild.firstElementChild.textContent === name)?.focus({ preventScroll: true }); };
+    box.append(b);
+    if (open) box.append(el("div", { className: "inner" }, ...days(list.filter((x) => x.t === "out" && (x.c || "من غير قسم") === name))));
   }
   return [box];
 }
 
 // ---------- التسجيل والتعديل ----------
-function chips(box, options, selected, pick) {
+function chips(box, options, selected, pick, sub = {}) {
   const all = selected && !options.includes(selected) ? [selected, ...options] : options;
   box.replaceChildren(...all.map((name) => {
     const b = el("button", { type: "button", textContent: name });
+    if (name in sub) b.append(ltr(sub[name]));
     b.setAttribute("aria-pressed", name === selected);
     b.onclick = () => {
       pick(name);
@@ -269,63 +328,75 @@ function categories() {
 function openRow(x) {
   if (x.q?.err === "dup") return void askDup(x.q);
   if (x.q?.sent) return toast("بيتبعت للشيت دلوقتي. عدّله بعد ما يوصل.");
+  if (x.q?.sale) return toast("دي بيعة. البيع بقى من «بيع جديد».");
   if (!x.q && !x.r) return void (toast("لحظة، بحدّث من الشيت."), sync());
   if (!x.q && x.t === "in" && x.n.includes("@")) return toast(WHY.locked);
-  openSheet(x.q?.sale ? "sale" : x.t, x);
+  openSheet(x.t, x);
 }
-const TITLES = { out: "مصروف جديد", in: "دخل جديد", sale: "بيعة جديدة" };
-function openSheet(kind, x = null) {
-  const s = x?.q?.sale;
+const TITLES = { out: "مصروف جديد", in: "دخل جديد" };
+/** ready = بيانات جاهزة من التزام، وبيراجعها قبل ما يحفظ */
+function openSheet(kind, x = null, ready = null) {
   editing = x;
-  const now = new Date();
+  const now = new Date(), from = x ?? ready;
   // البند والمحفظة لازم يختارهم بنفسه أول مرة، وبعدها آخر اختيار
-  draft = { kind, c: x ? (kind === "sale" ? s.pack : x.c) : prefs[`cat-${kind}`] ?? "", w: x?.w ?? prefs[`wallet-${kind}`] ?? "" };
+  draft = { kind, ready: !!ready, c: from?.c ?? prefs[`cat-${kind}`] ?? "", w: from?.w ?? prefs[`wallet-${kind}`] ?? "" };
   $("sheet-title").textContent = x ? "تعديل" : TITLES[kind];
-  $("cat-title").textContent = kind === "sale" ? "الباقة" : "القسم";
   $("wallet-title").textContent = kind === "out" ? "دفعت من" : "وصلت على";
   $("cats-box").hidden = kind === "in";
-  document.querySelectorAll(".sale-only").forEach((n) => (n.hidden = kind !== "sale"));
-  $("amount").value = x ? String(x.a / 100) : "";
-  $("email").value = s?.email ?? "";
-  $("user").value = s?.user ?? "";
-  $("phone").value = s?.phone ?? "";
-  $("note").value = s ? s.note : x?.n ?? "";
-  $("date").value = x?.d ?? (view === "cal" ? picked : month === C.dayKey().slice(0, 7) ? C.dayKey() : `${month}-01`);
+  $("amount").value = from ? String(from.a / 100) : "";
+  $("note").value = from?.n ?? "";
+  $("date").value = x?.d ?? (ready ? C.dayKey() : view === "cal" ? picked : month === C.dayKey().slice(0, 7) ? C.dayKey() : `${month}-01`);
   $("time").value = C.clock(x?.h) || `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   $("error").textContent = "";
   $("remove").hidden = !x;
+  $("more").hidden = !!from;
   $("save").disabled = $("remove").disabled = false;
-  chips($("cats"), kind === "sale" ? PACKS : categories(), (kind === "sale" && SERVICES.find((n) => draft.c.startsWith(n))) || draft.c, (v) => { draft.c = v; terms(); });
-  terms();
-  chips($("wallets"), kind === "sale" ? PAY : WALLETS, draft.w, (v) => (draft.w = v));
-  $("sheet").showModal();
+  const often = kind === "out" && !from ? C.usual(data.items, C.dayKey(), (data.plan?.bills ?? []).map((b) => b.name)) : [];
+  $("usual-box").hidden = !often.length;
+  $("usual").replaceChildren(...often.map((o) => {
+    const b = el("button", { type: "button" }, o.n || o.c, ltr(C.money(o.a)));
+    b.onclick = () => { $("amount").value = String(o.a / 100); $("note").value = o.n; draft.c = o.c; draft.w = o.w; picks(); $("error").textContent = ""; };
+    return b;
+  }));
+  picks();
+  dayChips(!!x);
+  if (!$("sheet").open) $("sheet").showModal();
   $("sheet").scrollTop = 0;
-  if (!x) $("amount").focus();
+  if (!from) $("amount").focus();
 }
-/** GPT وCapCut بيتباعوا بالمدة: "GPT - شهر" */
-function terms() {
-  const s = draft.kind === "sale" && SERVICES.find((n) => draft.c.startsWith(n));
-  $("terms-box").hidden = !s;
-  if (s) chips($("terms"), TERMS, draft.c.slice(s.length + 3), (t) => (draft.c = `${s} - ${t}`));
+/** أكتر 6 أقسام بيستخدمها، والباقي بدوسة */
+function picks(all = false) {
+  const list = categories(), few = all ? list : list.slice(0, 6);
+  chips($("cats"), few, draft.c, (v) => (draft.c = v));
+  if (few.length < list.length) {
+    const b = el("button", { type: "button", className: "link", textContent: "كل الأقسام" });
+    b.onclick = () => { picks(true); $("cats").querySelector("button").focus({ preventScroll: true }); };
+    $("cats").append(b);
+  }
+  chips($("wallets"), WALLETS, draft.w, (v) => (draft.w = v), Object.fromEntries(balances().map(([w, v]) => [w, v < 0 ? C.signed(v) : C.money(v)])));
+}
+function dayChips(custom = false) {
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const names = { "النهارده": C.dayKey(), "امبارح": C.dayKey(y) }, now = Object.keys(names).find((n) => names[n] === $("date").value);
+  $("when").hidden = !custom && !!now;
+  chips($("days"), [...Object.keys(names), "يوم تاني"], custom || !now ? "يوم تاني" : now, (n) => { $("when").hidden = n in names; if (n in names) $("date").value = names[n]; });
 }
 const problem = (text, field) => { $("error").textContent = text; $("sheet").scrollTop = 0; field?.focus(); };
 
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   if (!$("sheet").open || $("save").disabled) return; // دوستين ورا بعض
-  const sale = draft.kind === "sale";
   const a = C.parseAmount($("amount").value);
-  const email = $("email").value.trim().toLowerCase();
   const note = $("note").value.trim();
+  const again = more;
+  more = false;
   if (!a) return problem("اكتب المبلغ بالأرقام، زي 50 أو 12.5", $("amount"));
-  if (sale && !C.isEmail(email)) return problem("اكتب إيميل العميل صح", $("email"));
-  if (draft.kind !== "in" && !draft.c) return problem(sale ? "اختار الباقة" : "اختار القسم");
-  if (sale && SERVICES.includes(draft.c)) return problem("اختار المدة");
+  if (draft.kind === "out" && !draft.c) return problem("اختار القسم");
   if (!draft.w) return problem("اختار المحفظة");
   if (!$("date").value || !$("time").value) return problem("اختار اليوم والساعة");
-  if (draft.kind === "in" && note.includes("@")) return problem("دي شكلها بيعة. سجّلها من زرار «بيع».");
-  const item = { t: sale ? "in" : draft.kind, d: $("date").value, h: $("time").value, a, c: draft.kind === "out" ? draft.c : "", w: draft.w, n: sale ? email : note };
-  const extra = sale ? { sale: { email, pack: draft.c, user: $("user").value.trim(), phone: $("phone").value.trim(), note } } : {};
+  if (draft.kind === "in" && note.includes("@")) return problem("دي شكلها بيعة. سجّلها من «بيع جديد».");
+  const item = { t: draft.kind, d: $("date").value, h: $("time").value, a, c: draft.kind === "out" ? draft.c : "", w: draft.w, n: note };
   const old = editing;
   if (old && !old.q) {
     const { q, ...row } = old;
@@ -336,16 +407,18 @@ $("form").onsubmit = async (e) => {
       if (old.q.sent) return problem("بدأت تتبعت للشيت. استنى لما توصل وعدّلها.");
       queue = queue.filter((x) => x !== old.q);
     }
-    if (!enqueue({ id: uuid(), item, ...extra })) return;
-    prefs = { ...prefs, [`cat-${draft.kind}`]: draft.c, [`wallet-${draft.kind}`]: draft.w };
+    if (!enqueue({ id: uuid(), item })) return;
+    if (!draft.ready) prefs = { ...prefs, [`cat-${draft.kind}`]: draft.c, [`wallet-${draft.kind}`]: draft.w };
     write("prefs", prefs);
     toast(`اتسجل ${C.money(a)} جنيه.`);
   }
-  $("sheet").close();
   month = item.d.slice(0, 7);
   picked = item.d;
   render();
+  if (again) return openSheet(draft.kind);
+  $("sheet").close();
 };
+$("more").onclick = () => { more = true; $("form").requestSubmit(); };
 /** التعديل والمسح بيتأكدوا من الشيت على طول، فمحتاجين نت */
 async function change(action, body) {
   $("save").disabled = $("remove").disabled = true;
@@ -375,6 +448,80 @@ $("remove").onclick = async () => {
   toast("اتمسحت من الشيت.", () => enqueue({ id: uuid(), item: { ...item, h: C.clock(item.h) || "12:00" } }));
 };
 
+// ---------- خطة الشهر ----------
+let planBill = -1; // رقم الالتزام اللي بيتعدل، -1 = جديد
+function openPlan() {
+  const p = data.plan ?? NO_PLAN;
+  $("limit").value = p.limit ? String(p.limit / 100) : "";
+  $("plan-error").textContent = "";
+  planRows();
+  if (!$("plan").open) $("plan").showModal();
+}
+function planRows() {
+  const list = (data.plan ?? NO_PLAN).bills, m = C.dayKey().slice(0, 7);
+  $("plan-bills").replaceChildren(...list.map((b, i) => {
+    const row = el("button", { type: "button", className: "tx" }, el("span", {}, el("strong", { textContent: b.name }), el("small", { textContent: b.until && b.until < m ? "خلص" : `يوم ${b.day} من كل شهر${b.until ? `، لحد ${fmt(at(`${b.until}-01`), { month: "long", year: "numeric" })}` : ""}` })), ltr(C.money(b.a), "num"));
+    row.onclick = () => openBill(i);
+    return row;
+  }));
+  $("plan-bills").hidden = !list.length;
+}
+/** الخطة بتتحفظ مع الشيت، فبتظهر على أي جهاز */
+async function savePlan(plan, error, buttons) {
+  buttons.forEach((b) => (b.disabled = true));
+  error.textContent = "";
+  await busy?.done;
+  const r = await call("prefs", { plan });
+  buttons.forEach((b) => (b.disabled = false));
+  if (!r.ok) { error.textContent = r.error === "net" ? "محتاج نت عشان يتحفظ. جرّب تاني." : why(r); return false; }
+  data.plan = r.plan;
+  write("data", data);
+  render();
+  return true;
+}
+$("plan-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("limit").value.trim(), limit = text && Number(text) !== 0 ? C.parseAmount(text) : 0;
+  if (limit === null) return void ($("plan-error").textContent = "اكتب السقف بالأرقام، أو سيبه فاضي");
+  if (await savePlan({ ...(data.plan ?? NO_PLAN), limit }, $("plan-error"), [$("plan-save")])) { $("plan").close(); toast("اتحفظت خطة الشهر."); }
+};
+function openBill(i) {
+  const b = (data.plan ?? NO_PLAN).bills[i];
+  planBill = i;
+  $("bill-title").textContent = b ? "تعديل الالتزام" : "التزام جديد";
+  $("bill-name").value = b?.name ?? "";
+  $("bill-amount").value = b ? String(b.a / 100) : "";
+  $("bill-day").value = b ? String(b.day) : "";
+  $("bill-until").value = b?.until ?? "";
+  $("bill-error").textContent = "";
+  $("bill-remove").hidden = !b;
+  draft = { c: b?.c ?? "", w: b?.w ?? "" };
+  chips($("bill-cats"), categories(), draft.c, (v) => (draft.c = v));
+  chips($("bill-wallets"), WALLETS, draft.w, (v) => (draft.w = v));
+  $("bill").showModal();
+  $("bill").scrollTop = 0;
+}
+$("bill-add").onclick = () => openBill(-1);
+$("bill-form").onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("bill-save").disabled) return;
+  const bills = [...(data.plan ?? NO_PLAN).bills], no = (t) => { $("bill-error").textContent = t; $("bill").scrollTop = 0; };
+  const name = $("bill-name").value.trim(), a = C.parseAmount($("bill-amount").value), day = (C.parseAmount($("bill-day").value) ?? 0) / 100, until = $("bill-until").value.trim();
+  if (!name) return no("اكتب اسم الالتزام");
+  if (bills.some((b, i) => i !== planBill && b.name === name)) return no("فيه التزام بنفس الاسم");
+  if (!a) return no("اكتب المبلغ بالأرقام");
+  if (!(Number.isInteger(day) && day >= 1 && day <= 31)) return no("اكتب يوم الدفع من 1 لـ 31");
+  if (until && !/^\d{4}-\d\d$/.test(until)) return no("آخر شهر يتكتب كده: 2027-05");
+  if (!draft.c) return no("اختار القسم");
+  if (!draft.w) return no("اختار المحفظة");
+  bills.splice(planBill < 0 ? bills.length : planBill, planBill < 0 ? 0 : 1, { name, a, day, c: draft.c, w: draft.w, until });
+  if (await savePlan({ limit: data.plan?.limit ?? 0, bills }, $("bill-error"), [$("bill-save"), $("bill-remove")])) { planRows(); $("bill").close(); }
+};
+$("bill-remove").onclick = async () => {
+  const bills = data.plan.bills.filter((_, i) => i !== planBill);
+  if (await savePlan({ ...data.plan, bills }, $("bill-error"), [$("bill-save"), $("bill-remove")])) { planRows(); $("bill").close(); }
+};
+
 let timer;
 function toast(text, undo) {
   const [label, btn] = $("toast").children;
@@ -387,6 +534,7 @@ function toast(text, undo) {
 }
 
 $("refresh").onclick = sync;
+$("search").oninput = render;
 $("status").onclick = () => (out ? location.assign(LOGIN) : sync());
 localStorage.removeItem("masareef.link"); // المفتاح القديم مبقاش له لازمة على الجهاز
 document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => openSheet(b.dataset.add)));

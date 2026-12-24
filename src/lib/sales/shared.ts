@@ -1,22 +1,42 @@
 // من غير أي كود سيرفر، عشان الواجهة بتستخدمه كمان
 export interface Pack { name: string; months: number; book: boolean; course: boolean }
-/** خدمات بتتباع بالمدة. نفس القايمة في sheet-link.gs وتطبيق «مصاريفي» */
-export const SERVICES = ["GPT", "CapCut"];
 export const TERMS = [
   { label: "شهر", months: 1 },
+  { label: "شهرين", months: 2 },
   { label: "3 شهور", months: 3 },
   { label: "6 شهور", months: 6 },
   { label: "سنة", months: 12 },
 ];
-export const MAIN_PACKS: Pack[] = [
-  { name: "كانفا + الكتاب", months: 12, book: true, course: true },
-  { name: "كانفا فقط", months: 12, book: false, course: true },
-  { name: "كانفا فقط - شهر", months: 1, book: false, course: true },
-  { name: "كانفا فقط - شهرين", months: 2, book: false, course: true },
-  { name: "كتاب", months: 0, book: true, course: true },
-];
-// الهدايا بتتبعت مع كانفا والكتاب بس، إلا لو أحمد فتحها بنفسه
-export const PACKS: Pack[] = [...MAIN_PACKS, ...SERVICES.flatMap((s) => TERMS.map((t) => ({ name: `${s} - ${t.label}`, months: t.months, book: false, course: false })))];
+export const ONCE = "مرة واحدة";
+export const BUNDLE = "كانفا + الكتاب";
+export const OTHER = "خدمة تانية";
+/** اللي بيتباع بالمدة. الأسماء اللي بتنزل في الشيت لازم تفضل زي PACKAGES في sheet-link.gs */
+export const PRODUCTS = ["كانفا", BUNDLE, "GPT", "CapCut", "كتاب", OTHER];
+export const hasTerms = (product: string) => product !== BUNDLE && product !== "كتاب";
+
+/** كانفا + سنة = «كانفا فقط»، وده اسمها في الشيت من زمان */
+export function packOf(product: string, term: string) {
+  if (!hasTerms(product)) return product;
+  if (product === "كانفا") return term === "سنة" ? "كانفا فقط" : `كانفا فقط - ${term}`;
+  return term === ONCE ? product : `${product} - ${term}`;
+}
+export function partsOf(pack: string) {
+  if (pack === "كانفا فقط") return { product: "كانفا", term: "سنة" };
+  const at = pack.lastIndexOf(" - ");
+  const term = at > 0 ? pack.slice(at + 3) : "";
+  if (!TERMS.some((t) => t.label === term)) return { product: pack, term: hasTerms(pack) ? ONCE : "" };
+  const name = pack.slice(0, at);
+  return { product: name === "كانفا فقط" ? "كانفا" : name, term };
+}
+/** الهدايا بتتبعت مع كانفا والكتاب بس، إلا لو أحمد فتحها بنفسه */
+export function packInfo(pack: string): Pack | null {
+  if (pack === BUNDLE) return { name: pack, months: 12, book: true, course: true };
+  if (pack === "كتاب") return { name: pack, months: 0, book: true, course: true };
+  const { product, term } = partsOf(pack);
+  if (product.length < 2 || product.length > 40 || product === OTHER || /[\r\n]/.test(pack)) return null;
+  if (term === ONCE && ["كانفا", "GPT", "CapCut"].includes(product)) return null;
+  return { name: pack, months: TERMS.find((t) => t.label === term)?.months ?? 0, book: false, course: product === "كانفا" };
+}
 export const METHODS = ["إنستا", "فودافون كاش"] as const;
 
 export type Step = "course" | "email" | "sheet";
@@ -33,10 +53,14 @@ export interface SaleRow {
   wantBook: boolean;
   wantCourse: boolean;
   paid: boolean;
+  cancelled: boolean;
   createdAt: string;
   endsOn: string | null;
   steps: Record<Step, { state: StepState; error: string | null }>;
 }
+
+/** صف من شيت الاشتراكات */
+export interface SheetSub { email: string; name: string; user: string; phone: string; pack: string; a: number; on: string; status: string; end: string }
 
 /** يوم القاهرة: 2026-12-24 */
 export const cairoDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d);

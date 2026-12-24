@@ -25,9 +25,11 @@
   </header>
   <main>
     <section class="hero" aria-label="ملخص الشهر">
-      <p class="label">خرج الشهر ده</p>
-      <p id="sum-out" class="net"></p>
+      <p id="label" class="label"></p>
+      <p id="big" class="net"></p>
+      <div id="meter" class="meter" hidden><div><i></i></div><p></p></div>
       <dl>
+        <div id="out-box"><dt>خرج الشهر</dt><dd id="sum-out"></dd></div>
         <div><dt>دخل</dt><dd id="sum-in" class="in"></dd></div>
         <div><dt>الصافي</dt><dd id="net"></dd></div>
         <div id="today-box"><dt>خرج النهارده</dt><dd id="today"></dd></div>
@@ -35,18 +37,20 @@
     </section>
     <button id="status" class="status" hidden></button>
     <div id="install" class="card install" hidden><p id="install-text"></p><button id="install-go" class="pill" hidden>نزّل</button></div>
+    <section id="bills-box" class="bills" aria-label="التزامات الشهر" hidden></section>
     <section id="wallets-box" hidden><h2 class="title">معاك دلوقتي</h2><div id="balances" class="balances"></div></section>
     <div class="seg" role="group" aria-label="العرض">
       <button data-view="cal" aria-pressed="true">الكالندر</button>
       <button data-view="list" aria-pressed="false">الحركة</button>
       <button data-view="report" aria-pressed="false">راحت فين؟</button>
     </div>
+    <label id="find" class="find" hidden><span class="sr">دوّر في الحركة</span><input id="search" type="search" placeholder="دوّر: أكل، أوبر، 250" autocomplete="off"></label>
     <div id="view"></div>
   </main>
   <nav class="dock" aria-label="تسجيل حركة">
     <button data-add="out">مصروف</button>
-    <button data-add="sale">بيع</button>
     <button data-add="in">دخل</button>
+    <a href="/admin/sales">بيع</a>
   </nav>
 </div>
 
@@ -55,20 +59,46 @@
     <div class="sheet-head"><h2 id="sheet-title"></h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
     <label class="amount"><span class="sr">المبلغ بالجنيه</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="12"><span>جنيه</span></label>
     <p id="error" class="error" role="alert"></p>
-    <label class="field sale-only"><span>إيميل العميل</span><input id="email" type="email" inputmode="email" dir="ltr" autocomplete="off" autocapitalize="none" maxlength="200"></label>
-    <fieldset id="cats-box"><legend id="cat-title"></legend><div id="cats" class="chips"></div></fieldset>
-    <fieldset id="terms-box"><legend>المدة</legend><div id="terms" class="chips"></div></fieldset>
+    <fieldset id="usual-box"><legend>المعتاد</legend><div id="usual" class="chips slide"></div></fieldset>
+    <fieldset id="cats-box"><legend>القسم</legend><div id="cats" class="chips"></div></fieldset>
     <fieldset><legend id="wallet-title"></legend><div id="wallets" class="chips"></div></fieldset>
-    <div class="row sale-only">
-      <label class="field"><span>يوزر واتساب</span><input id="user" dir="ltr" autocomplete="off" autocapitalize="none" maxlength="80"></label>
-      <label class="field"><span>الموبايل</span><input id="phone" type="tel" dir="ltr" autocomplete="off" maxlength="30"></label>
-    </div>
-    <label class="field"><span>ملاحظة</span><input id="note" maxlength="200" autocomplete="off"></label>
-    <div class="row">
+    <label class="field"><span>ملاحظة (اختياري)</span><input id="note" maxlength="200" autocomplete="off"></label>
+    <fieldset><legend>امتى</legend><div id="days" class="chips"></div></fieldset>
+    <div id="when" class="row">
       <label class="field"><span>اليوم</span><input id="date" type="date"></label>
       <label class="field"><span>الساعة</span><input id="time" type="time"></label>
     </div>
-    <div class="actions"><button type="submit" id="save" class="pill">احفظ</button><button type="button" id="remove" class="ghost" hidden>امسح</button></div>
+    <div class="actions stick"><button type="submit" id="save" class="pill">احفظ</button><button type="button" id="more" class="ghost">احفظ وسجّل كمان</button><button type="button" id="remove" class="ghost" hidden>امسح</button></div>
+  </form>
+</dialog>
+
+<dialog id="plan" aria-labelledby="plan-title">
+  <form id="plan-form" novalidate>
+    <div class="sheet-head"><h2 id="plan-title">خطة الشهر</h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
+    <p id="plan-error" class="error" role="alert"></p>
+    <label class="field"><span>أقصى مصروف في الشهر، من غير الالتزامات</span><input id="limit" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="اكتب المبلغ"></label>
+    <p class="hint">بنقسم اللي فاضل منه على باقي أيام الشهر، ونقولك تقدر تصرف كام النهارده.</p>
+    <h3>الالتزامات</h3>
+    <p class="hint">قسط أو إيجار أو نت، أي حاجة بتتدفع كل شهر.</p>
+    <div id="plan-bills" class="panel"></div>
+    <button type="button" id="bill-add" class="ghost wide">زوّد التزام</button>
+    <div class="actions stick"><button type="submit" id="plan-save" class="pill">احفظ</button></div>
+  </form>
+</dialog>
+
+<dialog id="bill" aria-labelledby="bill-title">
+  <form id="bill-form" novalidate>
+    <div class="sheet-head"><h2 id="bill-title"></h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
+    <p id="bill-error" class="error" role="alert"></p>
+    <label class="field"><span>الاسم</span><input id="bill-name" maxlength="40" autocomplete="off" placeholder="مثلاً: النت"></label>
+    <div class="row">
+      <label class="field"><span>المبلغ</span><input id="bill-amount" inputmode="decimal" autocomplete="off" maxlength="12"></label>
+      <label class="field"><span>يوم كام في الشهر</span><input id="bill-day" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+    </div>
+    <label class="field"><span>آخر شهر (سيبه فاضي لو مستمر)</span><input id="bill-until" type="month"></label>
+    <fieldset><legend>القسم</legend><div id="bill-cats" class="chips"></div></fieldset>
+    <fieldset><legend>بيتدفع من</legend><div id="bill-wallets" class="chips"></div></fieldset>
+    <div class="actions stick"><button type="submit" id="bill-save" class="pill">احفظ</button><button type="button" id="bill-remove" class="ghost">امسح</button></div>
   </form>
 </dialog>
 
