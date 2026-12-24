@@ -34,6 +34,11 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // خط الموقع جوه الإيميل (برنامج Mail على آيفون وماك)
+        source: "/fonts/:file*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           // منع الصفحة تتحط في iframe (حماية من Clickjacking)
@@ -58,7 +63,7 @@ const nextConfig = {
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://*.b-cdn.net https://*.bunnycdn.com https://lh3.googleusercontent.com https://*.public.blob.vercel-storage.com",
               "frame-src 'self' https://iframe.mediadelivery.net https://www.youtube-nocookie.com",
-              "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://video.bunnycdn.com https://*.b-cdn.net",
+              "connect-src 'self' https://vercel.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://video.bunnycdn.com https://*.b-cdn.net",
               "media-src 'self' https://*.b-cdn.net",
               "object-src 'none'",
               "base-uri 'self'",

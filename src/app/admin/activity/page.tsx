@@ -23,11 +23,12 @@ const ACTIONS: Record<string, string> = {
   "email.comments.off": "وقّف إيميلات التعليقات",
   "email.comments.on": "رجّع إيميلات التعليقات",
   "email.send": "بعت إيميل لكل المسجلين",
+  "email.direct": "بعت إيميل لأشخاص محددين",
 };
 
 export default async function AdminActivityPage() {
   await requireAdmin("activity");
-  const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 150 });
+  const logs = await prisma.auditLog.findMany({ where: { action: { not: "email.template" } }, orderBy: { createdAt: "desc" }, take: 150 });
   const people = await prisma.user.findMany({ where: { id: { in: [...new Set(logs.map((l) => l.userId))] } }, select: { id: true, name: true } });
   const names = new Map(people.map((p) => [p.id, p.name]));
   return (

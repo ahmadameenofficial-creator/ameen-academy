@@ -8,7 +8,7 @@ export default async function AdminEmailPage() {
   await requireAdmin("email");
   return (
     <div className="space-y-6">
-      <PageHeader title="إيميل لكل المسجلين" />
+      <PageHeader title="الإيميل" sub="اكتب الإيميل اللي هتبعتله، واختار قالب، وعدّل عليه." />
       <EmailComposer />
     </div>
   );

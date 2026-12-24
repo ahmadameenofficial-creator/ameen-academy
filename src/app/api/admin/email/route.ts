@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { z } from "zod";
@@ -6,6 +5,10 @@ import { auditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, unauthorized, badRequest } from "@/lib/admin-api";
 import { renderCampaignHtml } from "@/lib/campaign-email";
+import { campaignName, contentSchema, recipientsSchema, type CampaignInput } from "@/lib/campaign-input";
+import { protectPdf } from "@/lib/pdf-protect";
+import { emailsOff, emailToken } from "@/lib/comment-email-prefs";
+import { unfinished } from "@/lib/email-templates";
 
 export const maxDuration = 60;
 
@@ -14,17 +17,13 @@ const FROM = process.env.EMAIL_FROM || "Ameen Academy <noreply@ameen.academy>";
 const PAUSE_MS = 600; // حد Resend على عدد الطلبات في الثانية
 const SYNC_BUDGET_MS = 40_000;
 
-const content = {
-  subject: z.string().trim().min(3).max(150),
-  preview: z.string().trim().max(200),
-  body: z.string().trim().min(20).max(8000),
-  buttonText: z.string().trim().min(2).max(60),
-  buttonUrl: z.string().url().startsWith("https://"),
-};
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ameen.academy";
+
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sync") }),
-  z.object({ action: z.literal("test"), ...content }),
-  z.object({ action: z.literal("send"), expected: z.number().int().positive(), ...content }),
+  z.object({ action: z.literal("test"), audience: z.enum(["all", "emails"]), content: contentSchema }),
+  z.object({ action: z.literal("send"), expected: z.number().int().positive(), content: contentSchema }),
+  z.object({ action: z.literal("direct"), requestId: z.string().uuid(), to: recipientsSchema, content: contentSchema }),
 ]);
 
 const pause = () => new Promise((r) => setTimeout(r, PAUSE_MS));
@@ -71,6 +70,74 @@ async function audience(resend: Resend) {
   return { segmentId, eligible, missing, stale, unsubscribed, recipients: eligible.size - unsubscribed };
 }
 
+/** بيرجّع مرفقات كل مستلم. ملفات الـ PDF المحمية بيتكتب على كل صفحة فيها إيميله */
+async function attachmentsFor(c: CampaignInput) {
+  const files = await Promise.all(
+    c.files.map(async (f) => {
+      if (!c.protect || !/\.pdf$/i.test(f.name)) return { ...f, bytes: null };
+      const res = await fetch(f.url);
+      if (!res.ok) throw new Error(`file ${res.status}`);
+      return { ...f, bytes: new Uint8Array(await res.arrayBuffer()) };
+    }),
+  );
+  return async (email: string) =>
+    files.length
+      ? Promise.all(files.map(async (f) => (f.bytes ? { filename: f.name, content: await protectPdf(f.bytes, email) } : { filename: f.name, path: f.url })))
+      : undefined;
+}
+
+/** رسالة منفصلة لكل شخص، فمحدش بيشوف إيميل التاني. اللي لاغي الاشتراك بيتساب */
+async function sendDirect(resend: Resend, to: string[], c: CampaignInput, requestId: string) {
+  const users = await prisma.user.findMany({
+    where: { email: { in: to, mode: "insensitive" } },
+    select: { id: true, email: true },
+  });
+  const userIds = new Map(users.map((u) => [u.email.toLowerCase(), u.id]));
+  const attachments = await attachmentsFor(c);
+  const sent: string[] = [];
+  const skipped: string[] = [];
+  const failed: string[] = [];
+  for (const email of to) {
+    const userId = userIds.get(email);
+    await pause();
+    const contact = await resend.contacts.get({ email });
+    if (contact.error && contact.error.name !== "not_found") {
+      // مش عارفين لغى الاشتراك ولا لأ، فمنبعتش
+      console.error("[admin-email] contact", contact.error.name);
+      failed.push(email);
+      continue;
+    }
+    if (contact.data?.unsubscribed || (userId && (await emailsOff("tips", userId)))) {
+      skipped.push(email);
+      continue;
+    }
+    const query = userId ? new URLSearchParams({ u: userId, t: emailToken("tips", userId) }).toString() : null;
+    await pause();
+    const { error } = await resend.emails.send(
+      {
+        from: FROM,
+        to: email,
+        subject: c.subject,
+        html: renderCampaignHtml(c, query && `${APP_URL}/email/tips?${query.replace("&", "&amp;")}`),
+        attachments: await attachments(email),
+        ...(query && {
+          headers: {
+            "List-Unsubscribe": `<${APP_URL}/api/email/tips?${query}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          },
+        }),
+      },
+      // لو نفس المحاولة اتكررت، اللي وصله مبيوصلوش تاني
+      { idempotencyKey: `direct/${requestId}/${email}` },
+    );
+    if (error) {
+      console.error("[admin-email] direct", error.name);
+      failed.push(email);
+    } else sent.push(email);
+  }
+  return { sent, skipped, failed };
+}
+
 export async function GET() {
   if (!(await requireAdminApi("email"))) return unauthorized();
   if (!process.env.RESEND_API_KEY) {
@@ -96,21 +163,36 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "RESEND_API_KEY مش متضاف على Vercel" }, { status: 503 });
   }
   const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return badRequest("راجع العنوان والنص ورابط الزرار (لازم يبدأ بـ https)");
+  if (!parsed.success) return badRequest("راجع الإيميلات والعنوان والنص. والزرار يا إما كلام ورابط بـ https، يا إما فاضي خالص.");
   const input = parsed.data;
+  if (input.action === "send" || input.action === "direct") {
+    const gap = unfinished(input.content);
+    if (gap) return badRequest(`لسه فيه حاجة ناقصة: ${gap}`);
+    if (input.action === "send" && input.content.protect) return badRequest("الكتاب المحمي بيتبعت لإيميلات محددة بس، عشان كل نسخة عليها إيميل صاحبها.");
+  }
   const resend = new Resend(process.env.RESEND_API_KEY);
 
   try {
     if (input.action === "test") {
       const to = session.user.email;
       if (!to) return badRequest("حسابك مفيهوش إيميل");
+      const all = input.audience === "all";
       must(await resend.emails.send({
         from: FROM,
         to,
-        subject: `[تجربة] ${input.subject}`,
-        html: renderCampaignHtml(input, "https://ameen.academy"),
+        subject: `[تجربة] ${input.content.subject}`,
+        html: renderCampaignHtml(input.content, all ? "https://ameen.academy" : null, all),
+        attachments: all ? undefined : await (await attachmentsFor(input.content))(to),
       }));
       return NextResponse.json({ ok: true });
+    }
+
+    if (input.action === "direct") {
+      const result = await sendDirect(resend, input.to, input.content, input.requestId);
+      if (result.sent.length) {
+        auditLog({ userId: session.user.id, action: "email.direct", details: `${input.content.subject} (${result.sent.join("، ")})` });
+      }
+      return NextResponse.json(result);
     }
 
     const a = await audience(resend);
@@ -152,25 +234,19 @@ export async function POST(req: Request) {
     }
 
     // نفس الرسالة متتبعتش مرتين، حتى لو الزرار اتداس تاني
-    const { subject, preview, body, buttonText, buttonUrl } = input;
-    const name = "site-" + createHash("sha256").update(JSON.stringify([subject, preview, body, buttonText, buttonUrl])).digest("hex").slice(0, 16);
+    const { subject, preview } = input.content;
+    const name = campaignName(input.content);
     await pause();
     const previous = must(await resend.broadcasts.list({ limit: 100 })).data.filter((b) => b.name === name);
     if (previous.some((b) => b.status !== "draft")) {
       return NextResponse.json({ error: "الإيميل ده اتبعت قبل كده بنفس النص." }, { status: 409 });
     }
+    const message = { from: FROM, subject, previewText: preview || undefined, html: renderCampaignHtml(input.content, "{{{RESEND_UNSUBSCRIBE_URL}}}", true) };
     let id = previous[0]?.id;
-    if (!id) {
-      await pause();
-      id = must(await resend.broadcasts.create({
-        name,
-        segmentId: a.segmentId,
-        from: FROM,
-        subject,
-        previewText: preview || undefined,
-        html: renderCampaignHtml(input, "{{{RESEND_UNSUBSCRIBE_URL}}}"),
-      })).id;
-    }
+    await pause();
+    // مسودة من محاولة فشلت: بنحدّثها عشان تتبعت بالشكل اللي ظاهر دلوقتي
+    if (id) must(await resend.broadcasts.update(id, message));
+    else id = must(await resend.broadcasts.create({ name, segmentId: a.segmentId, ...message })).id;
     await pause();
     must(await resend.broadcasts.send(id));
     auditLog({ userId: session.user.id, action: "email.send", target: id, details: `${subject} (${a.recipients} شخص)` });
