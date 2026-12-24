@@ -20,6 +20,7 @@ const nextConfig = {
   async redirects() {
     // الـ VIP والكورس المدفوع متوقفين
     return [
+      { source: "/masareef", destination: "/masareef/index.html", permanent: false },
       ...["/vip", "/dashboard/vip", "/dashboard/vip/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
       ...["/workshop", "/courses/workshop-ameen-2026", "/courses/workshop-ameen-2026/:path*", "/refund"].map((source) => ({
         source,
@@ -64,6 +65,17 @@ const nextConfig = {
               "form-action 'self'",
               "frame-ancestors 'none'",
             ].join("; "),
+          },
+        ],
+      },
+      // تطبيق «مصاريفي» في public/masareef: ملفاته هو بس، وبيكلم Google Apps Script. لازم يفضل بعد القاعدة العامة عشان يغلبها
+      {
+        source: "/masareef/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
           },
         ],
       },
