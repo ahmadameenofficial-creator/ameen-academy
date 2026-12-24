@@ -18,7 +18,7 @@ const schema = z.discriminatedUnion("action", [
     phone: short,
     whatsapp: short,
     notes: z.string().trim().max(300),
-    pack: z.enum(PACKS.map((p) => p.name) as [string, ...string[]]),
+    pack: z.string().refine((v) => PACKS.some((p) => p.name === v)),
     amount: z.number().int().positive().max(100_000_00),
     method: z.enum(METHODS),
     book: z.boolean(),

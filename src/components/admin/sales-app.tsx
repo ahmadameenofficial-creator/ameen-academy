@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconAlertTriangle, IconBook, IconCheck, IconClock, IconDownload, IconLoader2, IconRefresh, IconSchool, IconTable, type Icon } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { METHODS, PACKS, type SaleRow, type Step } from "@/lib/sales/shared";
+import { MAIN_PACKS, METHODS, PACKS, SERVICES, TERMS, type SaleRow, type Step } from "@/lib/sales/shared";
 
 type State = { setup: true } | { setup?: undefined; sales: SaleRow[]; book: boolean };
 interface InstallEvent extends Event { prompt: () => Promise<unknown> }
@@ -43,7 +43,7 @@ export function SalesApp({ initial }: { initial: State }) {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
       const known = PACKS.find((x) => x.name === p.pack);
-      if (known) { setPack(known.name); setBook(known.book); }
+      if (known) { setPack(known.name); setBook(known.book); setCourse(known.course); }
       if (METHODS.includes(p.method)) setMethod(p.method);
     } catch { /* أول مرة */ }
   }, []);
@@ -67,6 +67,15 @@ export function SalesApp({ initial }: { initial: State }) {
 
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement>) => { setForm((f) => ({ ...f, [k]: e.target.value })); setError(""); };
 
+  const service = SERVICES.find((s) => pack.startsWith(s)) ?? "";
+  function pick(name: string) {
+    setPack(name);
+    const known = PACKS.find((p) => p.name === name);
+    setBook(!!known?.book);
+    setCourse(!!known?.course);
+    setError("");
+  }
+
   function fillKnown() {
     const old = sales.find((s) => s.email === form.email.trim().toLowerCase());
     if (old) setForm((f) => ({ ...f, phone: f.phone || old.phone || "", whatsapp: f.whatsapp || old.whatsapp || "" }));
@@ -78,6 +87,7 @@ export function SalesApp({ initial }: { initial: State }) {
     const amount = piastres(form.amount);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("اكتب إيميل العميل صح");
     if (!pack) return setError("اختار الباقة");
+    if (pack === service) return setError("اختار المدة");
     if (!amount) return setError("اكتب المبلغ بالأرقام");
     if (!method) return setError("اختار طريقة الدفع");
     if (paid && book && !state.setup && !state.book) return setError("ارفع ملف الكتاب الأول من تحت، أو اقفل «ابعت الكتاب»");
@@ -95,7 +105,8 @@ export function SalesApp({ initial }: { initial: State }) {
     id.current = "";
     setAsk(null);
     setForm(empty);
-    setCourse(true);
+    setBook(!!PACKS.find((p) => p.name === pack)?.book);
+    setCourse(!!PACKS.find((p) => p.name === pack)?.course);
     setNote(paid ? "اتحفظت، والباقي شغال لوحده." : "اتحفظت، ومستنية الدفع.");
     try { localStorage.setItem(PREFS, JSON.stringify({ pack, method })); } catch { /* عادي */ }
   }
@@ -126,7 +137,8 @@ export function SalesApp({ initial }: { initial: State }) {
       <Install />
       <form onSubmit={(e) => { e.preventDefault(); void save(true); }} noValidate className="space-y-5">
         <Label text="إيميل العميل"><input type="email" inputMode="email" dir="ltr" autoComplete="off" autoCapitalize="none" className={field} value={form.email} onChange={set("email")} onBlur={fillKnown} /></Label>
-        <Choices title="الباقة" options={PACKS.map((p) => p.name)} value={pack} onPick={(v) => { setPack(v); setBook(!!PACKS.find((p) => p.name === v)?.book); setError(""); }} />
+        <Choices title="الباقة" options={[...MAIN_PACKS.map((p) => p.name), ...SERVICES]} value={service || pack} onPick={pick} />
+        {service && <Choices title={`مدة ${service}`} options={TERMS.map((t) => t.label)} value={pack.slice(service.length + 3)} onPick={(t) => pick(`${service} - ${t}`)} />}
         <Label text="المبلغ بالجنيه"><input inputMode="decimal" dir="ltr" autoComplete="off" className={cn(field, "h-14 text-2xl font-bold")} value={form.amount} onChange={set("amount")} /></Label>
         <Choices title="طريقة الدفع" options={METHODS} value={method} onPick={(v) => { setMethod(v); setError(""); }} />
         <div className="divide-y divide-border rounded-2xl border border-border px-4">

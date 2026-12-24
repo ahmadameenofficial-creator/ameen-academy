@@ -23,7 +23,7 @@ const ACTIONS: Record<string, string> = {
   "email.comments.off": "وقّف إيميلات التعليقات",
   "email.comments.on": "رجّع إيميلات التعليقات",
   "email.send": "بعت إيميل لكل المسجلين",
-  "sale.paid": "سجّل بيعة كانفا",
+  "sale.paid": "سجّل بيعة",
   "sale.pending": "سجّل بيعة مستنية الدفع",
   "email.direct": "بعت إيميل لأشخاص محددين",
 };

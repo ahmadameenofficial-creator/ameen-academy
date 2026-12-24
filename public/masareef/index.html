@@ -21,7 +21,7 @@
     <button id="prev" class="icon" aria-label="الشهر اللي قبله"><svg><use href="#i-right"/></svg></button>
     <h1 id="month" aria-live="polite"></h1>
     <button id="next" class="icon" aria-label="الشهر اللي بعده"><svg><use href="#i-left"/></svg></button>
-    <button id="open-settings" class="icon" aria-label="الربط بالشيت"><svg><use href="#i-sheet"/></svg></button>
+    <button id="refresh" class="icon" aria-label="حدّث من الشيت"><svg><use href="#i-refresh"/></svg></button>
   </header>
   <main>
     <section class="hero" aria-label="ملخص الشهر">
@@ -37,14 +37,15 @@
     <div id="install" class="card install" hidden><p id="install-text"></p><button id="install-go" class="pill" hidden>نزّل</button></div>
     <section id="wallets-box" hidden><h2 class="title">معاك دلوقتي</h2><div id="balances" class="balances"></div></section>
     <div class="seg" role="group" aria-label="العرض">
-      <button data-view="list" aria-pressed="true">الحركة</button>
+      <button data-view="cal" aria-pressed="true">الكالندر</button>
+      <button data-view="list" aria-pressed="false">الحركة</button>
       <button data-view="report" aria-pressed="false">راحت فين؟</button>
     </div>
     <div id="view"></div>
   </main>
   <nav class="dock" aria-label="تسجيل حركة">
     <button data-add="out">مصروف</button>
-    <button data-add="sale">كانفا</button>
+    <button data-add="sale">بيع</button>
     <button data-add="in">دخل</button>
   </nav>
 </div>
@@ -56,6 +57,7 @@
     <p id="error" class="error" role="alert"></p>
     <label class="field sale-only"><span>إيميل العميل</span><input id="email" type="email" inputmode="email" dir="ltr" autocomplete="off" autocapitalize="none" maxlength="200"></label>
     <fieldset id="cats-box"><legend id="cat-title"></legend><div id="cats" class="chips"></div></fieldset>
+    <fieldset id="terms-box"><legend>المدة</legend><div id="terms" class="chips"></div></fieldset>
     <fieldset><legend id="wallet-title"></legend><div id="wallets" class="chips"></div></fieldset>
     <div class="row sale-only">
       <label class="field"><span>يوزر واتساب</span><input id="user" dir="ltr" autocomplete="off" autocapitalize="none" maxlength="80"></label>
@@ -70,25 +72,13 @@
   </form>
 </dialog>
 
-<dialog id="settings" aria-labelledby="settings-title">
-  <form id="link-form" novalidate>
-    <div class="sheet-head"><h2 id="settings-title">الربط بالشيت</h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
-    <p id="link-state" class="muted"></p>
-    <label class="field"><span>رابط الوصلة</span><input id="url" type="url" dir="ltr" autocomplete="off" autocapitalize="none" placeholder="https://script.google.com/macros/s/…/exec"></label>
-    <label class="field"><span>المفتاح السري</span><input id="key" type="password" dir="ltr" autocomplete="off"></label>
-    <p id="link-error" class="error" role="alert"></p>
-    <button type="submit" id="link-go" class="pill wide">اربط</button>
-    <button type="button" id="unlink" class="ghost wide" hidden>افصل الموبايل ده عن الشيت</button>
-  </form>
-</dialog>
-
 <dialog id="ask" class="ask" aria-labelledby="ask-text"><p id="ask-text"></p><div class="actions"><button id="ask-yes" class="pill"></button><button id="ask-no" class="ghost"></button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>رجّعها</button></div>
 
 <svg hidden>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
-  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M10 4v16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 <script src="core.js"></script>

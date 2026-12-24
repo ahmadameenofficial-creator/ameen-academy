@@ -1,11 +1,22 @@
 // من غير أي كود سيرفر، عشان الواجهة بتستخدمه كمان
-export const PACKS = [
-  { name: "كانفا + الكتاب", months: 12, book: true },
-  { name: "كانفا فقط", months: 12, book: false },
-  { name: "كانفا فقط - شهر", months: 1, book: false },
-  { name: "كانفا فقط - شهرين", months: 2, book: false },
-  { name: "كتاب", months: 0, book: true },
-] as const;
+export interface Pack { name: string; months: number; book: boolean; course: boolean }
+/** خدمات بتتباع بالمدة. نفس القايمة في sheet-link.gs وتطبيق «مصاريفي» */
+export const SERVICES = ["GPT", "CapCut"];
+export const TERMS = [
+  { label: "شهر", months: 1 },
+  { label: "3 شهور", months: 3 },
+  { label: "6 شهور", months: 6 },
+  { label: "سنة", months: 12 },
+];
+export const MAIN_PACKS: Pack[] = [
+  { name: "كانفا + الكتاب", months: 12, book: true, course: true },
+  { name: "كانفا فقط", months: 12, book: false, course: true },
+  { name: "كانفا فقط - شهر", months: 1, book: false, course: true },
+  { name: "كانفا فقط - شهرين", months: 2, book: false, course: true },
+  { name: "كتاب", months: 0, book: true, course: true },
+];
+// الهدايا بتتبعت مع كانفا والكتاب بس، إلا لو أحمد فتحها بنفسه
+export const PACKS: Pack[] = [...MAIN_PACKS, ...SERVICES.flatMap((s) => TERMS.map((t) => ({ name: `${s} - ${t.label}`, months: t.months, book: false, course: false })))];
 export const METHODS = ["إنستا", "فودافون كاش"] as const;
 
 export type Step = "course" | "email" | "sheet";

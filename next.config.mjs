@@ -73,14 +73,14 @@ const nextConfig = {
           },
         ],
       },
-      // تطبيق «مصاريفي» في public/masareef: ملفاته هو بس، وبيكلم Google Apps Script. لازم يفضل بعد القاعدة العامة عشان يغلبها
+      // تطبيق «مصاريفي» في public/masareef: ملفاته هو بس، وبيكلم /api/admin/money. لازم يفضل بعد القاعدة العامة عشان يغلبها
       {
         source: "/masareef/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            value: "default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
           },
         ],
       },

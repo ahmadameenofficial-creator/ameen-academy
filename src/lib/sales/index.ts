@@ -5,6 +5,7 @@ import { protectPdf } from "@/lib/pdf-protect";
 import { loadBook } from "./book";
 import { saleEmail } from "./email";
 import { claimSales, enroll, findCourse } from "./claim";
+import { callSheet } from "./sheet";
 import { addMonths, cairoClock, cairoDay, PACKS, type SaleRow, type Step, type StepState } from "./shared";
 
 const FROM = process.env.EMAIL_FROM || "Ameen Academy <noreply@ameen.academy>";
@@ -172,29 +173,18 @@ async function sendSaleEmail(id: string) {
 }
 
 async function writeSheet(id: string) {
-  const url = process.env.SALES_SHEET_URL ?? "";
-  const key = process.env.SALES_SHEET_KEY ?? "";
-  if (!url || !key) throw new StepError("الشيت لسه مش مربوط بالموقع");
-  if (!/^(https:\/\/script\.google\.com|http:\/\/127\.0\.0\.1:\d+)\//.test(url)) throw new StepError("رابط الشيت غلط");
   const sale = await prisma.canvaSale.findUniqueOrThrow({ where: { id } });
   const when = sale.paidAt ?? sale.createdAt;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    signal: AbortSignal.timeout(25_000),
-    body: JSON.stringify({
-      key,
-      action: "sale",
-      id,
-      status: sale.status === "PAID" ? "paid" : "pending",
-      force: sale.sheetForce,
-      client: true,
-      book: day(sale.bookSentOn),
-      item: { t: "in", d: day(sale.startsOn) ?? cairoDay(when), h: cairoClock(when), a: sale.amount, c: "", w: sale.method, n: "" },
-      sale: { email: sale.email, user: sale.whatsapp ?? "", phone: sale.phone ?? "", pack: sale.pack, note: sale.notes ?? "" },
-    }),
-  }).catch(() => null);
-  const out = (await res?.json().catch(() => null)) as { ok: boolean; error?: string; detail?: string } | null | undefined;
+  const out = await callSheet({
+    action: "sale",
+    id,
+    status: sale.status === "PAID" ? "paid" : "pending",
+    force: sale.sheetForce,
+    client: true,
+    book: day(sale.bookSentOn),
+    item: { t: "in", d: day(sale.startsOn) ?? cairoDay(when), h: cairoClock(when), a: sale.amount, c: "", w: sale.method, n: "" },
+    sale: { email: sale.email, user: sale.whatsapp ?? "", phone: sale.phone ?? "", pack: sale.pack, note: sale.notes ?? "" },
+  });
   if (out?.ok) return;
   if (out?.error === "dup") throw new StepError(DUP_IN_SHEET);
   if (out?.error === "key") throw new StepError("المفتاح السري بتاع الشيت غلط");

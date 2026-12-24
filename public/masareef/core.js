@@ -41,7 +41,20 @@
     const p = (m[3] || "").toLowerCase(), n = Number(m[1]);
     return `${pad(p === "pm" || p === "م" ? (n % 12) + 12 : p ? n % 12 : n)}:${m[2]}`;
   }
+  const plusDays = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return dayKey(x); };
+  /** أسبوع مصر: من السبت للجمعة */
+  function week(d) {
+    const start = plusDays(d, -((new Date(`${d}T12:00:00`).getDay() + 1) % 7));
+    return Array.from({ length: 7 }, (_, i) => plusDays(start, i));
+  }
+  /** خانات الشهر: null قبل أول يوم عشان كل يوم ينزل تحت اسمه */
+  function monthGrid(m) {
+    const first = `${m}-01`, [y, mo] = m.split("-").map(Number);
+    return [...Array(week(first).indexOf(first)).fill(null), ...Array.from({ length: new Date(y, mo, 0).getDate() }, (_, i) => `${m}-${pad(i + 1)}`)];
+  }
+  /** للخانة الصغيرة: 12,500 تبقى 12.5k */
+  const short = (v) => (v >= 1e6 ? `${(v / 1e5).toFixed(v < 1e7 ? 1 : 0).replace(/\.0$/, "")}k` : Math.round(v / 100).toLocaleString("en-US"));
   const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-  root.Core = { parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, clock, isEmail };
+  root.Core = { parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, isEmail };
   if (typeof module !== "undefined") module.exports = root.Core;
 })(typeof window === "undefined" ? globalThis : window);
