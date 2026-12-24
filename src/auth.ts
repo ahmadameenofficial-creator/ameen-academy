@@ -5,6 +5,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { attachReferral } from "@/lib/services/referral.service";
+import { claimSales } from "@/lib/sales/claim";
 
 // نضيف Google بس لو الـ credentials متظبطة في الـ env — عشان الزرار ما يظهرش مكسور
 const googleEnabled = !!(
@@ -169,6 +170,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // بيشتغل مرة واحدة بس وقت إنشاء أي مستخدم جديد (بما فيهم مستخدمي جوجل).
     // بنربط كود الإحالة المحفوظ في كوكي عشان ما نفقدش الـ affiliate.
     async createUser({ user }) {
+      if (user.id && user.email) await claimSales(user.id, user.email);
       try {
         const { cookies } = await import("next/headers");
         const store = await cookies();

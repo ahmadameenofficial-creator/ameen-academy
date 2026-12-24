@@ -9,19 +9,20 @@ import { cn } from "@/lib/utils";
 import { ROLE_INFO, type AccessRole } from "@/lib/staff-roles";
 import { isActive, mobileItems, navFor } from "./nav-items";
 
-function NavList({ role, onNavigate }: { role: AccessRole; onNavigate?: () => void }) {
+function NavList({ role, owner, onNavigate }: { role: AccessRole; owner: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="space-y-5 lg:space-y-3">
-      {navFor(role).map((group) => (
+      {navFor(role, owner).map((group) => (
         <div key={group.title ?? "home"}>
           {group.title && <p className="mb-1 px-3 text-xs font-medium text-muted-foreground">{group.title}</p>}
           <ul className="space-y-0.5">
-            {group.items.map(({ href, label, icon: ItemIcon }) => {
+            {group.items.map(({ href, label, icon: ItemIcon, file }) => {
               const active = isActive(pathname, href);
+              const Item = file ? "a" : Link;
               return (
                 <li key={href}>
-                  <Link
+                  <Item
                     href={href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
@@ -32,7 +33,7 @@ function NavList({ role, onNavigate }: { role: AccessRole; onNavigate?: () => vo
                   >
                     <ItemIcon size={18} stroke={1.75} aria-hidden className={active ? undefined : "text-brand-600"} />
                     {label}
-                  </Link>
+                  </Item>
                 </li>
               );
             })}
@@ -57,16 +58,16 @@ function Account({ name, role }: { name: string; role: AccessRole }) {
   );
 }
 
-export function AdminSidebar({ name, role }: { name: string; role: AccessRole }) {
+export function AdminSidebar({ name, role, owner }: { name: string; role: AccessRole; owner: boolean }) {
   return (
     <>
-      <nav aria-label="أقسام لوحة التحكم" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><NavList role={role} /></nav>
+      <nav aria-label="أقسام لوحة التحكم" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><NavList role={role} owner={owner} /></nav>
       <div className="p-3"><Account name={name} role={role} /></div>
     </>
   );
 }
 
-export function AdminBottomBar({ name, role }: { name: string; role: AccessRole }) {
+export function AdminBottomBar({ name, role, owner }: { name: string; role: AccessRole; owner: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const items = mobileItems(role);
@@ -94,7 +95,7 @@ export function AdminBottomBar({ name, role }: { name: string; role: AccessRole 
               <Dialog.Title className="font-bold">كل الأقسام</Dialog.Title>
               <Dialog.Close aria-label="إغلاق" className="grid size-11 place-items-center rounded-lg hover:bg-muted"><IconX size={18} /></Dialog.Close>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"><NavList role={role} onNavigate={() => setOpen(false)} /></div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"><NavList role={role} owner={owner} onNavigate={() => setOpen(false)} /></div>
             <Account name={name} role={role} />
           </Dialog.Content>
         </Dialog.Portal>

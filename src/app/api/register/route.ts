@@ -5,6 +5,7 @@ import { registerSchema } from "@/lib/validations/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { sendWelcomeEmail } from "@/lib/email";
 import { referralService } from "@/lib/services";
+import { claimSales } from "@/lib/sales/claim";
 
 const REGISTER_LOG = "#register";
 
@@ -70,6 +71,9 @@ export async function POST(req: Request) {
     if (typeof body.ref === "string") {
       await referralService.attachReferral(user.id, body.ref).catch(() => {});
     }
+
+    // لو اشترى من أحمد قبل ما يعمل حساب، كورسه بيتفتح دلوقتي
+    await claimSales(user.id, normalizedEmail);
 
     // after: السيرفر يفضل شغال لحد ما الإيميل يتبعت فعلاً
     after(() => sendWelcomeEmail(normalizedEmail, name.trim()).catch(() => {}));

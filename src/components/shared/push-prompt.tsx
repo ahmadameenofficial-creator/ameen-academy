@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { IconBell, IconDeviceMobileDown, IconX } from "@tabler/icons-react";
@@ -98,6 +99,7 @@ async function deviceRegistered(userId: string) {
 type Mode = "push" | "install" | "ios" | "denied";
 
 export function PushPrompt() {
+  const pathname = usePathname();
   const { data, status } = useSession();
   const { success } = useToast();
   const userId = status === "authenticated" ? data.user?.id : undefined;
@@ -216,7 +218,8 @@ export function PushPrompt() {
     }
   }
 
-  if (!userId || shown?.user !== userId) return null;
+  // «بيع جديد» بيتنزل كتطبيق لوحده، فمنعرضش تنزيل الأكاديمية فوقه
+  if (!userId || shown?.user !== userId || pathname === "/admin/sales") return null;
   const { mode } = shown;
   const Icon = mode === "push" || mode === "denied" ? IconBell : IconDeviceMobileDown;
   const embedded = mode === "ios" && deviceInfo().embedded;

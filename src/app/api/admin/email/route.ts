@@ -82,7 +82,7 @@ async function attachmentsFor(c: CampaignInput) {
   );
   return async (email: string) =>
     files.length
-      ? Promise.all(files.map(async (f) => (f.bytes ? { filename: f.name, content: await protectPdf(f.bytes, email) } : { filename: f.name, path: f.url })))
+      ? Promise.all(files.map(async (f) => (f.bytes ? { filename: f.name, content: (await protectPdf(f.bytes, email)).toString("base64") } : { filename: f.name, path: f.url })))
       : undefined;
 }
 

@@ -37,9 +37,15 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 });
 
 /** أول أدمن اتسجل هو صاحب الأكاديمية، ومحدش يقدر يغيّر صلاحيته */
-export async function getOwnerId(): Promise<string | null> {
+export const getOwnerId = cache(async (): Promise<string | null> => {
   const owner = await prisma.user.findFirst({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
   return owner?.id ?? null;
+});
+
+/** صاحب الأكاديمية بس، مش أي أدمن */
+export async function getOwner(): Promise<Staff | null> {
+  const staff = await getStaff();
+  return staff && staff.id === (await getOwnerId()) ? staff : null;
 }
 
 /** للصفحات: من غير permission بيكفي إنه يكون من الفريق */

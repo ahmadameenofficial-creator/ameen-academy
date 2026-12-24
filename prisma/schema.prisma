@@ -1062,3 +1062,53 @@ model StaffAccess {
   role      String // القيم في src/lib/staff-roles.ts
   updatedAt DateTime @default(now()) @updatedAt
 }
+
+// ============ بيع جديد (مبيعات كانفا من /admin/sales) ============
+// الجدولين دول بيتعملوا من زرار «جهّز» في الصفحة: src/lib/sales/setup.ts
+model CanvaSale {
+  id           String    @id // رقم من التطبيق، عشان الدوسة المكررة متعملش بيعة تانية
+  email        String
+  phone        String?
+  whatsapp     String?
+  pack         String
+  amount       Int // بالقرش
+  method       String
+  notes        String?
+  wantBook     Boolean
+  wantCourse   Boolean
+  status       String // PENDING | PAID
+  startsOn     DateTime? @db.Date // بتوقيت القاهرة
+  endsOn       DateTime? @db.Date
+  paidAt       DateTime?
+  courseStep   String    @default("none") // none | todo | running | done | failed | waiting
+  courseAt     DateTime?
+  courseError  String?
+  emailStep    String    @default("none")
+  emailAt      DateTime?
+  emailError   String?
+  emailContent Json? // نفس الرسالة بالظبط لو اتعادت، عشان Resend يعرف إنها مكررة
+  bookSentOn   DateTime? @db.Date
+  sheetStep    String    @default("none")
+  sheetAt      DateTime?
+  sheetError   String?
+  sheetForce   Boolean   @default(false)
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+// ملفات متتفتحش من أي رابط، زي نسخة الكتاب الأصلية. متقسمة أجزاء
+model PrivateFile {
+  version   String
+  part      Int
+  name      String
+  ready     Boolean  @default(false)
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  @@id([version, part])
+  @@index([name, ready])
+}

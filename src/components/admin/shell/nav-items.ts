@@ -1,6 +1,6 @@
 import {
   IconActivity, IconAddressBook, IconArticle, IconBook, IconBrush, IconCreditCard, IconGift, IconHome, IconMail,
-  IconPalette, IconSchool, IconShieldCheck, IconStar, IconTag, IconUsers, type Icon,
+  IconPalette, IconSchool, IconShieldCheck, IconStar, IconTag, IconShoppingBag, IconUsers, IconWallet, type Icon,
 } from "@tabler/icons-react";
 import { can, type AccessRole, type Permission } from "@/lib/staff-roles";
 
@@ -9,6 +9,8 @@ export interface NavItem {
   label: string;
   icon: Icon;
   needs: Permission | null;
+  owner?: boolean; // لصاحب الأكاديمية بس
+  file?: boolean; // تطبيق لوحده، مش صفحة من الموقع
 }
 
 const GROUPS: { title: string | null; items: NavItem[] }[] = [
@@ -41,6 +43,13 @@ const GROUPS: { title: string | null; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "التطبيقات",
+    items: [
+      { href: "/admin/sales", label: "بيع جديد", icon: IconShoppingBag, needs: null, owner: true, file: true },
+      { href: "/masareef/index.html", label: "مصاريفي", icon: IconWallet, needs: null, owner: true, file: true },
+    ],
+  },
+  {
     title: "الإدارة",
     items: [
       { href: "/admin/team", label: "الفريق", icon: IconShieldCheck, needs: "team" },
@@ -49,8 +58,8 @@ const GROUPS: { title: string | null; items: NavItem[] }[] = [
   },
 ];
 
-export function navFor(role: AccessRole) {
-  return GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.needs || can(role, i.needs)) })).filter((g) => g.items.length);
+export function navFor(role: AccessRole, owner = false) {
+  return GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => (!i.owner || owner) && (!i.needs || can(role, i.needs))) })).filter((g) => g.items.length);
 }
 
 /** أهم 4 حاجات في شريط الموبايل، والباقي في "المزيد" */

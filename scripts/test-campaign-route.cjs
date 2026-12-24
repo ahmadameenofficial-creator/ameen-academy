@@ -82,8 +82,8 @@ test("email page API: direct, test and broadcast sending", async () => {
       const run = () => call({ action: "direct", requestId, to: ["one@mail.test", "two@mail.test"], content: book });
       await run(); await run();
       const files = sent.map((m) => m.attachments[0].content);
-      assert.ok(files[0].equals(files[2]), "إعادة المحاولة لازم تبعت نفس الملف بالظبط");
-      assert.ok(!files[0].equals(files[1]));
+      assert.ok(files[0] === files[2], "إعادة المحاولة لازم تبعت نفس الملف بالظبط");
+      assert.ok(files[0] !== files[1]);
       const copy = await PDFDocument.load(files[1], { updateMetadata: false });
       assert.equal(copy.getPageCount(), 2);
       assert.ok(copy.getSubject().includes("two@mail.test"));
