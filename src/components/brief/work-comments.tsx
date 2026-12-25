@@ -5,11 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { IconArrowBackUp, IconMessageCircle, IconSend2, IconTrash, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconMessageStar, IconRosetteDiscountCheckFilled, IconSend2, IconTrash, IconX } from "@tabler/icons-react";
 import type { WorkComment } from "@/lib/brief/work-comments";
 import { Badge } from "@/components/ui/badge";
 import { offerPush } from "@/components/shared/push-prompt";
 import { cn, formatDate, getInitials } from "@/lib/utils";
+
+/** بدايات جاهزة، عشان التقييم يبقى مفيد مش "حلو" وخلاص */
+const STARTERS = ["أحلى حاجة فيه: ", "لو مكانك هغيّر: ", "جرّب كده: "];
 
 type Item = WorkComment & { pending?: boolean };
 
@@ -21,8 +24,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 /** initial فاضي = نحمّل التعليقات من السيرفر (نافذة المعرض) */
-export function WorkComments({ workId, initial, onCount }: {
+export function WorkComments({ workId, authorId, initial, onCount }: {
   workId: string;
+  /** صاحب العمل: بيرد على التقييمات، فمش بنعرض عليه يقيّم نفسه */
+  authorId?: string;
   initial?: WorkComment[];
   onCount?: (count: number) => void;
 }) {
@@ -36,6 +41,7 @@ export function WorkComments({ workId, initial, onCount }: {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const url = `/api/brief/submissions/${workId}/comments`;
   const me = session?.user;
+  const isAuthor = Boolean(me?.id) && me?.id === authorId;
 
   useEffect(() => {
     if (initial) return;
@@ -62,6 +68,13 @@ export function WorkComments({ workId, initial, onCount }: {
     inputRef.current?.focus();
   }
 
+  function start(text: string) {
+    setText(text);
+    const el = inputRef.current;
+    el?.focus();
+    requestAnimationFrame(() => el?.setSelectionRange(text.length, text.length));
+  }
+
   async function send() {
     const content = text.trim();
     if (!content || !me?.id || sending) return;
@@ -71,7 +84,7 @@ export function WorkComments({ workId, initial, onCount }: {
       content,
       createdAt: new Date().toISOString(),
       parentId: target ? target.parentId ?? target.id : null,
-      user: { id: me.id, name: me.name || "أنا", image: me.image ?? null, isTeam: me.role !== "STUDENT" },
+      user: { id: me.id, name: me.name || "أنا", image: me.image ?? null, isTeam: me.role !== "STUDENT", isAhmed: false },
       pending: true,
     };
     // يظهر فوراً، ولو الحفظ فشل النص يرجع مكانه
@@ -111,7 +124,9 @@ export function WorkComments({ workId, initial, onCount }: {
     }
   }
 
-  const roots = (items ?? []).filter((i) => !i.parentId);
+  const comments = (items ?? []).filter((i) => !i.parentId);
+  // تقييم المهندس أحمد أول حاجة
+  const roots = [...comments.filter((i) => i.user.isAhmed), ...comments.filter((i) => !i.user.isAhmed)];
   const row = (item: Item) => (
     <motion.li
       key={item.id}
@@ -128,10 +143,12 @@ export function WorkComments({ workId, initial, onCount }: {
             : getInitials(item.user.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <div className={cn("rounded-2xl rounded-ss-md px-4 py-3", item.user.isTeam ? "bg-brand-50" : "bg-muted")}>
+          <div className={cn("rounded-2xl rounded-ss-md px-4 py-3", item.user.isTeam ? "bg-brand-50 dark:bg-brand-900/30" : "bg-muted", item.user.isAhmed && !item.parentId && "ring-2 ring-inset ring-brand-300")}>
             <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
               {item.user.name}
-              {item.user.isTeam && <Badge variant="soft">الأكاديمية</Badge>}
+              {item.user.isAhmed && !item.parentId
+                ? <span className="inline-flex items-center gap-1 text-xs text-brand-700 dark:text-brand-300"><IconRosetteDiscountCheckFilled size={16} aria-hidden />تقييم المهندس أحمد</span>
+                : item.user.isTeam && <Badge variant="soft">الأكاديمية</Badge>}
             </div>
             <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">{item.content}</p>
           </div>
@@ -167,8 +184,8 @@ export function WorkComments({ workId, initial, onCount }: {
           </div>
         ) : !roots.length ? (
           <p className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
-            <IconMessageCircle size={28} aria-hidden />
-            لسه مفيش تعليقات. قول رأيك في التصميم ده.
+            <IconMessageStar size={28} aria-hidden />
+            {isAuthor ? "لسه محدش قيّم مشروعك. شاركه مع صحابك واسألهم عن رأيهم." : "لسه محدش قيّم المشروع ده. ابدأ انت."}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -194,7 +211,7 @@ export function WorkComments({ workId, initial, onCount }: {
             href={`/login?callbackUrl=${encodeURIComponent(`/brief/submissions/${workId}#comments`)}`}
             className="flex min-h-12 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700 hover:bg-brand-100"
           >
-            سجّل دخولك عشان تعلّق
+            سجّل دخولك عشان تقيّم المشروع
           </Link>
         ) : (
           <>
@@ -204,14 +221,22 @@ export function WorkComments({ workId, initial, onCount }: {
                 <button type="button" onClick={() => setReplyTo(null)} aria-label="إلغاء الرد" className="grid size-9 place-items-center"><IconX size={14} /></button>
               </p>
             )}
+            {!text && !replyTo && me && !isAuthor && (
+              <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="بدايات جاهزة">
+                {STARTERS.map((s) => (
+                  <button key={s} type="button" onClick={() => start(s)} className="min-h-10 rounded-full border border-border px-3 text-xs font-medium hover:bg-muted">{s.replace(": ", "")}</button>
+                ))}
+              </div>
+            )}
             <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-1.5 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
               <textarea
                 ref={inputRef}
                 rows={1}
                 value={text}
                 maxLength={1000}
-                aria-label="اكتب تعليقك"
-                placeholder="اكتب تعليقك"
+                id={`rate-${workId}`}
+                aria-label={isAuthor ? "رد على التقييمات" : "اكتب رأيك في المشروع"}
+                placeholder={isAuthor ? "رد أو اشرح فكرتك" : "اكتب رأيك في المشروع"}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void send(); } }}
                 className="min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 outline-none sm:text-sm"

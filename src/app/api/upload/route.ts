@@ -48,7 +48,8 @@ export async function POST(req: Request) {
 
     // اسم فريد عشوائي (منمنعش تخمين أو دهس ملفات) + امتداد آمن
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
-    const fileName = `uploads/${randomBytes(16).toString("hex")}.${ext}`;
+    // فولدر باسم الحساب: بيه بنعرف الصورة بتاعة مين قبل ما نمسحها (isUploadOf)
+    const fileName = `uploads/${session.user.id}/${randomBytes(16).toString("hex")}.${ext}`;
 
     // الرفع على Vercel Blob — تخزين دائم على الـ CDN (مش على قرص السيرفر المؤقت)
     const blob = await put(fileName, file, {

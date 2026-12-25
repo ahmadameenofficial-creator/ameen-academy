@@ -11,6 +11,7 @@ import {
   IconUserStar,
 } from "@tabler/icons-react";
 import { auth } from "@/auth";
+import { getOwnerId } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -18,9 +19,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getInitials, formatDate } from "@/lib/utils";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
+import { getAhmedReviews } from "@/lib/brief/ahmed-review";
 import { listWorkComments } from "@/lib/brief/work-comments";
 import { WorkComments } from "@/components/brief/work-comments";
 import { NotifyMeCard } from "@/components/shared/push-prompt";
+import { AhmedStamp, AskAhmed } from "@/components/brief/ahmed-review";
+import { ManageWork } from "@/components/brief/manage-work";
 import { SubmissionActions } from "@/components/brief/submission-actions";
 
 interface Props {
@@ -67,7 +71,10 @@ export default async function SubmissionDetailPage({ params }: Props) {
 
   if (!sub || sub.status !== "PUBLISHED") notFound();
 
-  const [session, comments] = await Promise.all([auth(), listWorkComments(sub.id)]);
+  const [session, comments, reviews] = await Promise.all([auth(), listWorkComments(sub.id), getAhmedReviews([{ id: sub.id, userId: sub.user.id }])]);
+  const review = reviews.get(sub.id)?.state;
+  const isMine = session?.user?.id === sub.user.id;
+  const isAcademyOwner = isMine && sub.user.id === (await getOwnerId());
   let hasVoted = false;
   if (session?.user?.id) {
     const vote = await prisma.briefVote.findUnique({
@@ -149,15 +156,23 @@ export default async function SubmissionDetailPage({ params }: Props) {
               </div>
             </Link>
 
-            {sub.note && <p className="text-sm leading-relaxed text-muted-foreground">{sub.note}</p>}
+            {sub.note && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{sub.note}</p>}
 
             <SubmissionActions
               submissionId={sub.id}
               initialVotes={sub.votesCount}
               initialHasVoted={hasVoted}
               shareTitle={`حل ${designerName} لبريف ${sub.brief.title}`}
+              isMine={isMine}
             />
-            {session?.user?.id === sub.user.id && <NotifyMeCard />}
+            {review === "done"
+              ? <a href="#comments" className="inline-flex min-h-11 items-center"><AhmedStamp className="bg-brand-50 px-3 py-2 text-sm dark:bg-brand-900/30" /></a>
+              : isMine && !isAcademyOwner && <AskAhmed workId={sub.id} asked={review === "asked"} />}
+            {(isMine || session?.user?.role === "ADMIN") && (
+              <ManageWork buttons work={{ id: sub.id, imageUrl: sub.imageUrl, note: sub.note }}
+                afterDelete={isMine ? "/brief/gallery?mine=1" : "/brief/gallery"} />
+            )}
+            {isMine && <NotifyMeCard />}
           </div>
         </div>
 
@@ -214,8 +229,8 @@ export default async function SubmissionDetailPage({ params }: Props) {
           </Card>
         )}
         <section id="comments" className="mt-8 scroll-mt-24">
-          <h2 className="mb-4 text-lg font-bold text-foreground">التعليقات</h2>
-          <WorkComments workId={sub.id} initial={comments} />
+          <h2 className="mb-4 text-lg font-bold text-foreground">تقييمات المشروع</h2>
+          <WorkComments workId={sub.id} authorId={sub.user.id} initial={comments} />
         </section>
       </main>
       <Footer />

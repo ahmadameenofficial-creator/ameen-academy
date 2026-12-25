@@ -18,6 +18,8 @@ import {
   IconUserStar,
 } from "@tabler/icons-react";
 import { offerPush } from "@/components/shared/push-prompt";
+import { AhmedStamp, AskAhmed } from "@/components/brief/ahmed-review";
+import { ManageWork } from "@/components/brief/manage-work";
 import { MentorshipCard } from "@/components/dashboard/next-step-cards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,6 +40,8 @@ export interface SubmissionView {
   aiScore: number | null;
   aiFeedback: AiFeedbackView | null;
   expertFeedback: string | null;
+  ahmed: "asked" | "done" | null;
+  canAskAhmed: boolean;
   user: { id: string; name: string; image: string | null };
 }
 
@@ -79,10 +83,11 @@ export function BriefSolveSection({
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {submissions.map((s) => (
               <SubmissionCard
-                key={s.id}
+                key={s.id + s.imageUrl}
                 submission={s}
                 canVote={isAuthed}
                 isOwner={currentUserId === s.user.id}
+                canManage={currentUserId === s.user.id || session?.user?.role === "ADMIN"}
               />
             ))}
           </div>
@@ -174,7 +179,7 @@ function SolveForm({ briefId }: { briefId: string }) {
           ) : (
             <>
               <IconPhoto size={36} stroke={1.5} />
-              <span className="text-sm">اضغط لاختيار صورة الحل (JPG/PNG/WebP — أقل من 5 ميجا)</span>
+              <span className="text-sm">اضغط لاختيار صورة الحل (JPG/PNG/WebP — أقل من 4 ميجا)</span>
             </>
           )}
         </button>
@@ -218,10 +223,12 @@ function SubmissionCard({
   submission,
   canVote,
   isOwner,
+  canManage,
 }: {
   submission: SubmissionView;
   canVote: boolean;
   isOwner: boolean;
+  canManage: boolean;
 }) {
   const [votesCount, setVotesCount] = useState(submission.votesCount);
   const [hasVoted, setHasVoted] = useState(submission.hasVoted);
@@ -278,7 +285,8 @@ function SubmissionCard({
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="relative overflow-hidden">
+      {canManage && <ManageWork work={submission} />}
       <Link href={`/brief/submissions/${submission.id}`} className="relative block aspect-square bg-muted">
         <Image
           src={submission.imageUrl}
@@ -288,6 +296,7 @@ function SubmissionCard({
           unoptimized={!canResizeImage(submission.imageUrl)}
           sizes="(max-width: 768px) 100vw, 33vw"
         />
+        {submission.ahmed === "done" && <AhmedStamp className="absolute bottom-3 right-3" />}
       </Link>
       <CardContent className="space-y-3 p-4">
         <Link
@@ -340,6 +349,8 @@ function SubmissionCard({
             </span>
           )}
         </div>
+
+        {submission.canAskAhmed && submission.ahmed !== "done" && <AskAhmed workId={submission.id} asked={submission.ahmed === "asked"} />}
 
         {/* فيدباك الـ AI */}
         {aiFeedback && (

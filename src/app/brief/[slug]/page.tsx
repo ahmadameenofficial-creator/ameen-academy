@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import type { BriefType } from "@prisma/client";
 import { IconArrowLeft, IconSchool } from "@tabler/icons-react";
 import { auth } from "@/auth";
+import { getOwnerId } from "@/lib/admin-guard";
+import { getAhmedReviews } from "@/lib/brief/ahmed-review";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -106,6 +108,7 @@ export default async function BriefDetailPage({ params }: Props) {
     }) as unknown as GeneratedBrief["details"]),
   };
 
+  const [reviews, ownerId] = await Promise.all([getAhmedReviews(brief.submissions), getOwnerId()]);
   const submissions: SubmissionView[] = brief.submissions.map((s) => ({
     id: s.id,
     imageUrl: s.imageUrl,
@@ -116,6 +119,8 @@ export default async function BriefDetailPage({ params }: Props) {
     aiScore: s.aiScore,
     aiFeedback: (s.aiFeedback as SubmissionView["aiFeedback"]) ?? null,
     expertFeedback: s.expertFeedback,
+    ahmed: reviews.get(s.id)?.state ?? null,
+    canAskAhmed: s.userId === userId && userId !== ownerId,
     user: { id: s.user.id, name: s.user.name, image: s.user.image },
   }));
 

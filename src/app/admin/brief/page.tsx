@@ -14,7 +14,7 @@ export const metadata = { title: "البريف" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminBriefPage() {
-  await requireAdmin("brief");
+  const { role } = await requireAdmin("brief");
   const [briefs, flagged, recent, stats] = await Promise.all([
     prisma.brief.findMany({
       orderBy: { createdAt: "desc" },
@@ -36,7 +36,7 @@ export default async function AdminBriefPage() {
       take: 20,
       select: {
         id: true,
-        imageUrl: true,
+        imageUrl: true, note: true,
         status: true,
         expertFeedback: true,
         brief: { select: { slug: true, title: true } },
@@ -49,7 +49,7 @@ export default async function AdminBriefPage() {
       take: 12,
       select: {
         id: true,
-        imageUrl: true,
+        imageUrl: true, note: true,
         status: true,
         expertFeedback: true,
         brief: { select: { slug: true, title: true } },
@@ -69,6 +69,7 @@ export default async function AdminBriefPage() {
   const mapSub = (s: (typeof moderation)[number]) => ({
     id: s.id,
     imageUrl: s.imageUrl,
+    note: s.note,
     status: s.status,
     expertFeedback: s.expertFeedback,
     briefSlug: s.brief.slug,
@@ -113,7 +114,7 @@ export default async function AdminBriefPage() {
         ) : (
           <div className="space-y-3">
             {moderation.map((s) => (
-              <SubmissionModerationRow key={s.id} submission={mapSub(s)} />
+              <SubmissionModerationRow key={s.id} submission={mapSub(s)} canManage={role === "ADMIN"} />
             ))}
           </div>
         )}

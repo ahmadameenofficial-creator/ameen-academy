@@ -8,6 +8,7 @@ import { IconStar, IconStarFilled, IconLoader2, IconExternalLink } from "@tabler
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ManageWork } from "@/components/brief/manage-work";
 import { cn } from "@/lib/utils";
 
 const inputCls =
@@ -104,6 +105,7 @@ export function BriefAdminRow({
 // ===== صف الحل: moderation + expert feedback =====
 export function SubmissionModerationRow({
   submission,
+  canManage,
 }: {
   submission: {
     id: string;
@@ -113,7 +115,9 @@ export function SubmissionModerationRow({
     briefSlug: string;
     briefTitle: string;
     userName: string;
+    note: string | null;
   };
+  canManage: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(submission.status);
@@ -177,6 +181,7 @@ export function SubmissionModerationRow({
               <option value="HIDDEN">مخفي</option>
               <option value="FLAGGED">متبلّغ عنه</option>
             </select>
+            {canManage && <ManageWork buttons work={submission} />}
           </div>
 
           <textarea

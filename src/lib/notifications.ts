@@ -105,11 +105,12 @@ export async function notifyWorkComment({ userId, kind, work, actor, text }: {
   userId: string;
   kind: "work" | "reply";
   work: { id: string; title: string; imageUrl: string };
-  actor: { name: string; isTeam: boolean };
+  /** isReview: المهندس أحمد بيقيّم العمل نفسه، مش بيرد على حد */
+  actor: { name: string; isTeam: boolean; isReview: boolean };
   text: string;
 }) {
   const link = `/brief/submissions/${work.id}#comments`;
-  const title = kind === "work" ? `${actor.name} علّق على تصميمك` : `${actor.name} ردّ على تعليقك`;
+  const title = kind === "work" && actor.isReview ? "المهندس أحمد قيّم تصميمك" : kind === "work" ? `${actor.name} علّق على تصميمك` : `${actor.name} ردّ على تعليقك`;
   const byEmail = actor.isTeam && (await shouldEmailWorkComment(userId, link));
   await createNotification({
     userId,

@@ -10,3 +10,8 @@ export function canResizeImage(url: string): boolean {
     return false;
   }
 }
+
+/** الملف ده اترفع من حساب الشخص ده؟ كل حساب صوره في فولدر باسمه (شوف api/upload) */
+export function isUploadOf(url: string, userId: string): boolean {
+  return canResizeImage(url) && new URL(url).pathname.startsWith(`/uploads/${userId}/`);
+}

@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { badRequest } from "@/lib/admin-api";
+import { getOwnerId } from "@/lib/admin-guard";
 import { addWorkComment, deleteWorkComment, findVisibleWork, listWorkComments } from "@/lib/brief/work-comments";
 import { notifyWorkComment, settleNotifications } from "@/lib/notifications";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
 const schema = z.object({
-  content: z.string().trim().min(1, "اكتب تعليقك الأول").max(1000, "التعليق طويل أوي"),
+  content: z.string().trim().min(1, "اكتب رأيك الأول").max(1000, "التعليق طويل أوي"),
   parentId: z.string().max(40).optional(),
 });
 
@@ -46,9 +47,10 @@ export async function POST(req: Request, { params }: Context) {
   const recipients = new Map<string, "work" | "reply">([[work.userId, "work"]]);
   if (added.repliedToUserId) recipients.set(added.repliedToUserId, "reply");
   recipients.delete(actor.id);
+  const isReview = !parsed.data.parentId && actor.id === (await getOwnerId());
   await settleNotifications(
     ...[...recipients].map(([userId, kind]) =>
-      notifyWorkComment({ userId, kind, work: { id: work.id, title: work.brief.title, imageUrl: work.thumbnailUrl || work.imageUrl }, actor, text: parsed.data.content })
+      notifyWorkComment({ userId, kind, work: { id: work.id, title: work.brief.title, imageUrl: work.thumbnailUrl || work.imageUrl }, actor: { ...actor, isReview }, text: parsed.data.content })
     )
   );
   return NextResponse.json({ comment: added.comment }, { status: 201 });

@@ -10,6 +10,8 @@ const ACTIONS: Record<string, string> = {
   "student.contact": "فتح واتساب لطالب",
   "review.show": "أظهر رأي طالب في الموقع",
   "review.hide": "أخفى رأي طالب من الموقع",
+  "work.edit": "عدّل عمل طالب",
+  "work.delete": "مسح عمل طالب",
   "student.ban": "حظر طالب",
   "student.unban": "فك حظر طالب",
   "student.delete": "مسح حساب طالب",
@@ -32,7 +34,7 @@ const ACTIONS: Record<string, string> = {
 
 export default async function AdminActivityPage() {
   await requireAdmin("activity");
-  const logs = await prisma.auditLog.findMany({ where: { action: { not: "email.template" } }, orderBy: { createdAt: "desc" }, take: 150 });
+  const logs = await prisma.auditLog.findMany({ where: { action: { notIn: ["email.template", "work.ask"] } }, orderBy: { createdAt: "desc" }, take: 150 });
   const people = await prisma.user.findMany({ where: { id: { in: [...new Set(logs.map((l) => l.userId))] } }, select: { id: true, name: true } });
   const names = new Map(people.map((p) => [p.id, p.name]));
   return (

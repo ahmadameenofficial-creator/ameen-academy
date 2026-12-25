@@ -24,10 +24,10 @@ export default async function AdminHomePage() {
       </PageHeader>
 
       {!!waiting?.length && (
-        <ul aria-label="أعمال مستنية تعليق" className="-mx-4 !mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 md:-mx-8 md:scroll-px-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul aria-label="أعمال مستنية تقييم" className="-mx-4 !mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 md:-mx-8 md:scroll-px-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {waiting.slice(0, 6).map((w, i) => (
             <li key={w.id} className={`w-[62vw] max-w-[15rem] shrink-0 snap-start lg:w-auto lg:max-w-none ${i > 3 ? "lg:hidden" : ""}`}>
-              <WorkTile priority={i < 2} work={{ id: w.id, imageUrl: w.imageUrl, briefTitle: w.briefTitle, studentName: w.student.name, when: ago(w.createdAt), comments: w.comments }} />
+              <WorkTile priority={i < 2} canManage={role === "ADMIN"} work={{ id: w.id, note: w.note, asked: w.asked, focus: w.focus, imageUrl: w.imageUrl, briefTitle: w.briefTitle, studentName: w.student.name, when: ago(w.createdAt), comments: w.comments }} />
             </li>
           ))}
         </ul>

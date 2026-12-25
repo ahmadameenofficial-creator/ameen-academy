@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getAhmedReviews } from "@/lib/brief/ahmed-review";
 import { can, type AccessRole } from "@/lib/staff-roles";
 import { studentPhase, type Phase } from "@/lib/student-phase";
 
@@ -10,11 +11,15 @@ export const CONTACT_ACTION = "student.contact";
 export interface StaffWork {
   id: string;
   imageUrl: string;
+  note: string | null;
   briefTitle: string;
   student: { id: string; name: string };
   createdAt: Date;
   comments: number;
-  waiting: boolean; // محدش من الفريق علّق عليه
+  waiting: boolean; // محدش من الفريق قيّمه، أو طالب تقييم أحمد
+  /** الطالب طلب تقييم أحمد بالاسم ولسه مردش */
+  asked: boolean;
+  focus: string | null;
 }
 
 export async function getWorks(): Promise<StaffWork[]> {
@@ -23,31 +28,40 @@ export async function getWorks(): Promise<StaffWork[]> {
     orderBy: { createdAt: "desc" },
     take: 200,
     select: {
-      id: true, imageUrl: true, thumbnailUrl: true, expertFeedback: true, createdAt: true,
+      id: true, imageUrl: true, thumbnailUrl: true, note: true, expertFeedback: true, createdAt: true,
       brief: { select: { title: true } },
       user: { select: { id: true, name: true, role: true } },
     },
   });
   // التعليقات متخزنة على منشور حاوية بـ id = work-<id> (شوف lib/brief/work-comments)
-  const comments = await prisma.comment.findMany({
-    where: { postId: { in: rows.map((r) => `work-${r.id}`) }, isDeleted: false },
-    select: { postId: true, user: { select: { role: true } } },
-  });
+  const [comments, reviews] = await Promise.all([
+    prisma.comment.findMany({
+      where: { postId: { in: rows.map((r) => `work-${r.id}`) }, isDeleted: false },
+      select: { postId: true, user: { select: { role: true } } },
+    }),
+    getAhmedReviews(rows.map((r) => ({ id: r.id, userId: r.user.id }))),
+  ]);
   const count = new Map<string, number>();
   const answered = new Set<string>();
   for (const c of comments) {
     count.set(c.postId, (count.get(c.postId) ?? 0) + 1);
     if (c.user.role !== "STUDENT") answered.add(c.postId);
   }
-  return rows.map((r) => ({
+  const isAsked = (id: string) => reviews.get(id)?.state === "asked";
+  const works = rows.map((r) => ({
     id: r.id,
     imageUrl: r.thumbnailUrl || r.imageUrl,
+    note: r.note,
     briefTitle: r.brief.title,
     student: { id: r.user.id, name: r.user.name || "طالب" },
     createdAt: r.createdAt,
     comments: count.get(`work-${r.id}`) ?? 0,
-    waiting: r.user.role === "STUDENT" && !r.expertFeedback && !answered.has(`work-${r.id}`),
+    asked: isAsked(r.id),
+    focus: isAsked(r.id) ? reviews.get(r.id)?.focus ?? null : null,
+    waiting: isAsked(r.id) || (r.user.role === "STUDENT" && !r.expertFeedback && !answered.has(`work-${r.id}`)),
   }));
+  // اللي طلبوا تقييم أحمد في الأول
+  return [...works.filter((w) => w.asked), ...works.filter((w) => !w.asked)];
 }
 
 // ============ الطلاب ============

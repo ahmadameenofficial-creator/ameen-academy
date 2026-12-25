@@ -225,7 +225,7 @@ export function PushPrompt() {
   const embedded = mode === "ios" && deviceInfo().embedded;
   const copy: Record<Mode, { title: string; body: string }> = {
     push: {
-      title: "اعرف أول ما حد يعلّق على شغلك",
+      title: "اعرف أول ما حد يقيّم شغلك",
       body: failure ? "الإشعارات متفعّلتش. جرّب تاني." : "التعليقات والردود والرسائل توصلك على جهازك على طول.",
     },
     install: { title: "حط الأكاديمية على شاشتك", body: "تفتحها بضغطة زي أي تطبيق، ومن غير ما تاخد مساحة تُذكر." },
@@ -290,7 +290,7 @@ export function NotifyMeCard() {
     <button type="button" onClick={() => offerPush(true)}
       className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-brand-50 p-4 text-right text-sm text-brand-700 transition hover:bg-brand-100">
       <IconBell size={22} className="shrink-0" aria-hidden="true" />
-      <span><strong className="block">ده شغلك. فعّل الإشعارات</strong>عشان تعرف أول ما حد يعلّق عليه.</span>
+      <span><strong className="block">ده شغلك. فعّل الإشعارات</strong>عشان تعرف أول ما حد يقيّمه.</span>
     </button>
   );
 }

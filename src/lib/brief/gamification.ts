@@ -72,6 +72,17 @@ export async function awardForSubmission(tx: Tx, userId: string): Promise<void> 
   await checkAndAwardBadges(tx, userId, { briefsSolved, currentStreak });
 }
 
+/** بعد مسح حل: بيرجّع نقطه، عشان الرفع والمسح ورا بعض ميبقاش طريقة لجمع نقط. السلسلة والشارات بتفضل */
+export async function revokeForSubmission(tx: Tx, userId: string): Promise<void> {
+  const stats = await tx.designerStats.findUnique({ where: { userId } });
+  if (!stats) return;
+  const xp = Math.max(0, stats.xp - XP_RULES.PER_SUBMISSION);
+  await tx.designerStats.update({
+    where: { userId },
+    data: { xp, level: levelFromXp(xp), briefsSolved: Math.max(0, stats.briefsSolved - 1) },
+  });
+}
+
 async function checkAndAwardBadges(
   tx: Tx,
   userId: string,

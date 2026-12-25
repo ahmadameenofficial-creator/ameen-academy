@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import { IconHeart, IconHeartFilled, IconMessageStar } from "@tabler/icons-react";
 import { ShareWork } from "@/components/brief/share-work";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,11 +13,13 @@ export function SubmissionActions({
   initialVotes,
   initialHasVoted,
   shareTitle,
+  isMine,
 }: {
   submissionId: string;
   initialVotes: number;
   initialHasVoted: boolean;
   shareTitle: string;
+  isMine: boolean;
 }) {
   const { status } = useSession();
   const router = useRouter();
@@ -52,16 +54,24 @@ export function SubmissionActions({
     }
   }
 
+  function rate() {
+    document.getElementById("comments")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(`rate-${submissionId}`)?.focus({ preventScroll: true });
+  }
+
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2">
+      {!isMine && <Button onClick={rate}><IconMessageStar size={18} aria-hidden />قيّم المشروع</Button>}
       <Button
         variant={hasVoted ? "soft" : "outline"}
         onClick={toggleVote}
         disabled={pending}
-        className={cn(hasVoted && "text-brand-700")}
+        aria-label={`إعجاب، ${votes}`}
+        aria-pressed={hasVoted}
+        className={cn("px-4", hasVoted && "text-brand-700")}
       >
         {hasVoted ? <IconHeartFilled size={18} /> : <IconHeart size={18} />}
-        {votes} إعجاب
+        {votes}
       </Button>
       <ShareWork workId={submissionId} title={shareTitle} />
     </div>
