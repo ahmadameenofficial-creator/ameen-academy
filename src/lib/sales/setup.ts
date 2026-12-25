@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isMissingTable } from "@/lib/admin-guard";
 
-/** إضافة جدولين جداد بس، ومبيلمسش أي جدول أو بيانات موجودة */
+/** إضافة جداول وأعمدة جديدة بس، ومبيلمسش أي جدول أو بيانات موجودة */
 export const SALES_SQL = [
   `CREATE TABLE IF NOT EXISTS "CanvaSale" (
     "id" TEXT NOT NULL,
@@ -37,6 +37,18 @@ export const SALES_SQL = [
   )`,
   `CREATE INDEX IF NOT EXISTS "CanvaSale_email_idx" ON "CanvaSale"("email")`,
   `CREATE INDEX IF NOT EXISTS "CanvaSale_createdAt_idx" ON "CanvaSale"("createdAt")`,
+  `ALTER TABLE "CanvaSale" ADD COLUMN IF NOT EXISTS "dueOn" DATE`,
+  `ALTER TABLE "CanvaSale" ADD COLUMN IF NOT EXISTS "early" BOOLEAN NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS "SalePayment" (
+    "id" TEXT NOT NULL,
+    "saleId" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "method" TEXT NOT NULL,
+    "at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SalePayment_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "SalePayment_saleId_fkey" FOREIGN KEY ("saleId") REFERENCES "CanvaSale"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS "SalePayment_saleId_idx" ON "SalePayment"("saleId")`,
   `CREATE TABLE IF NOT EXISTS "PrivateFile" (
     "version" TEXT NOT NULL,
     "part" INTEGER NOT NULL,
@@ -53,12 +65,12 @@ export async function setupSales() {
   await prisma.$transaction(SALES_SQL.map((sql) => prisma.$executeRawUnsafe(sql)));
 }
 
-/** null = الجدول لسه متعملش */
+/** null = جدول أو عمود لسه متعملش */
 export async function ifReady<T>(query: () => Promise<T>): Promise<T | null> {
   try {
     return await query();
   } catch (error) {
-    if (isMissingTable(error)) return null;
+    if (isMissingTable(error) || (error as { code?: string }).code === "P2022") return null;
     throw error;
   }
 }

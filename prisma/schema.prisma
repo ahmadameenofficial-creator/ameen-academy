@@ -1076,7 +1076,9 @@ model CanvaSale {
   notes        String?
   wantBook     Boolean
   wantCourse   Boolean
-  status       String // PENDING | PAID
+  status       String // PENDING | PAID | CANCELLED
+  dueOn        DateTime? @db.Date // اليوم اللي قال هيدفع فيه
+  early        Boolean   @default(false) // اشتغل قبل ما يكمّل الفلوس
   startsOn     DateTime? @db.Date // بتوقيت القاهرة
   endsOn       DateTime? @db.Date
   paidAt       DateTime?
@@ -1095,9 +1097,22 @@ model CanvaSale {
   createdBy    String
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  payments     SalePayment[]
 
   @@index([email])
   @@index([createdAt])
+}
+
+// كل دفعة وصلت من البيعة. القديم اللي اتدفع مرة واحدة ملوش صفوف هنا
+model SalePayment {
+  id     String    @id // رقم من التطبيق، عشان الدوسة المكررة متسجلش دفعة تانية
+  saleId String
+  amount Int // بالقرش
+  method String
+  at     DateTime  @default(now())
+  sale   CanvaSale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
 }
 
 // ملفات متتفتحش من أي رابط، زي نسخة الكتاب الأصلية. متقسمة أجزاء

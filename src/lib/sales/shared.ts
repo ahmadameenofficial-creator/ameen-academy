@@ -53,6 +53,9 @@ export interface SaleRow {
   wantBook: boolean;
   wantCourse: boolean;
   paid: boolean;
+  received: number; // اللي وصل فعلاً
+  dueOn: string | null; // اليوم اللي قال هيدفع فيه
+  early: boolean; // اشتغل قبل ما يكمّل
   cancelled: boolean;
   createdAt: string;
   endsOn: string | null;

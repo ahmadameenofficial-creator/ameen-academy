@@ -25,6 +25,7 @@ const ACTIONS: Record<string, string> = {
   "email.send": "بعت إيميل لكل المسجلين",
   "sale.paid": "سجّل بيعة",
   "sale.pending": "سجّل بيعة مستنية الدفع",
+  "sale.payment": "سجّل جزء من فلوس بيعة",
   "sale.cancelled": "لغى بيعة مستنية الدفع",
   "email.direct": "بعت إيميل لأشخاص محددين",
 };

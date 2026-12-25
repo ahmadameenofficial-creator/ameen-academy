@@ -1,5 +1,5 @@
 // حسابات العملاء والتجديدات والرسايل. من غير واجهة ولا سيرفر، عشان تتجرب لوحدها
-import { BUNDLE, hasTerms, partsOf, type SaleRow, type SheetSub } from "./shared";
+import { BUNDLE, cairoDay, hasTerms, partsOf, type SaleRow, type SheetSub } from "./shared";
 
 export interface Period { product: string; pack: string; amount: number; end: string }
 export interface Customer { email: string; name: string; phone: string; user: string; periods: Period[] }
@@ -22,7 +22,7 @@ export function customers(subs: SheetSub[], sales: SaleRow[]): Map<string, Custo
     all.set(email, c);
   };
   for (const s of subs) put(s.email, s.name, s.phone, s.user, DEAD.includes(s.status) ? null : { product: family(s.pack), pack: s.pack, amount: s.a, end: s.end });
-  for (const s of [...sales].reverse()) if (!s.cancelled) put(s.email, "", s.phone ?? "", s.whatsapp ?? "", s.paid ? { product: family(s.pack), pack: s.pack, amount: s.amount, end: s.endsOn ?? "" } : null);
+  for (const s of [...sales].reverse()) if (!s.cancelled) put(s.email, "", s.phone ?? "", s.whatsapp ?? "", s.paid || s.endsOn ? { product: family(s.pack), pack: s.pack, amount: s.amount, end: s.endsOn ?? "" } : null);
   return all;
 }
 
@@ -43,9 +43,26 @@ export function renewals(all: Map<string, Customer>, today: string): Renewal[] {
 
 /** آخر أسعار اتباعت بيها الباقة فعلاً */
 export function prices(pack: string, subs: SheetSub[], sales: SaleRow[]): number[] {
-  const list = [...sales.filter((s) => s.pack === pack && !s.cancelled).map((s) => s.amount), ...subs.filter((s) => s.pack === pack && s.status !== "ملغي").map((s) => s.a).reverse()];
+  // اللي لسه مكمّلش مكتوب في الشيت باللي دفعه بس، وده مش سعر
+  const owing = new Set(sales.filter((s) => !s.paid).map((s) => s.email));
+  const list = [...sales.filter((s) => s.pack === pack && !s.cancelled).map((s) => s.amount), ...subs.filter((s) => s.pack === pack && !DEAD.includes(s.status) && !owing.has(s.email)).map((s) => s.a).reverse()];
   return [...new Set(list.filter((v) => v > 0))].slice(0, 3);
 }
+
+export const left = (s: SaleRow) => (s.paid || s.cancelled ? 0 : s.amount - s.received);
+/** اللي لسه عليهم فلوس: الأقرب ميعاد الأول، واللي محددش في الآخر */
+export const owing = (sales: SaleRow[]) => sales.filter((s) => left(s) > 0).sort((a, b) => (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9"));
+/** ميعاده النهارده أو فات */
+export const isDue = (s: SaleRow, today: string) => left(s) > 0 && !!s.dueOn && s.dueOn <= today;
+export function dueText(dueOn: string | null, today: string) {
+  if (!dueOn) return "محددش هيدفع امتى";
+  const n = daysTo(dueOn, today);
+  if (n < 0) return n === -1 ? "كان المفروض يدفع امبارح" : `كان المفروض يدفع يوم ${shortDay(dueOn)}`;
+  return `المفروض يدفع ${n === 0 ? "النهارده" : n === 1 ? "بكرة" : `يوم ${shortDay(dueOn)}`}`;
+}
+/** اللي أحمد كتبه بإيده في الشيت «مستني دفع» ومتسجلش من التطبيق بعدها */
+export const waitingInSheet = (subs: SheetSub[], sales: SaleRow[], email: string) =>
+  subs.filter((s) => s.email === email && s.status === "مستني دفع" && !sales.some((x) => x.email === email && x.pack === s.pack && !x.cancelled && cairoDay(new Date(x.createdAt)) >= s.on)).at(-1);
 
 export function match(all: Map<string, Customer>, text: string): Customer[] {
   const t = latin(text).trim().toLowerCase();
@@ -86,6 +103,7 @@ export function whatsapp(phone: string, text: string) {
 }
 
 const dayText = (d: string) => new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
+const shortDay = (d: string) => new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
 const pounds = (v: number) => (v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
 /** «اشتراك GPT لمدة 3 شهور» */
 export function packText(pack: string) {
@@ -96,6 +114,7 @@ export function packText(pack: string) {
 export const renewText = (r: Renewal) =>
   `أهلاً بيك${r.customer.name ? ` يا ${r.customer.name}` : ""}، ${r.days < 0 ? `اشتراك ${r.product} بتاعك خلص يوم` : `اشتراك ${r.product} بتاعك هيخلص يوم`} ${dayText(r.end)}. تحب أجددهولك؟`;
 export function saleText(s: SaleRow) {
+  if (!s.paid && s.received) return `أهلاً بيك، وصلني منك ${pounds(s.received)} جنيه من ${pounds(s.amount)} (${packText(s.pack)}).\nالباقي ${pounds(left(s))} جنيه${s.dueOn ? `، ${s.dueOn < cairoDay() ? "كان ميعادنا" : "ميعادنا"} يوم ${shortDay(s.dueOn)}` : ""}. ابعتلي صورة التحويل لما تحوّل.`;
   if (!s.paid) return `أهلاً بيك، طلبك: ${packText(s.pack)}.\nالمبلغ ${pounds(s.amount)} جنيه على ${s.method}. ابعتلي صورة التحويل عشان أكمّل معاك.`;
   const gifts = s.steps.email.state === "done" ? [s.wantBook && "الكتاب", s.wantCourse && "الكورس"].filter(Boolean).join(" و") : "";
   return [`تمام، وصلني ${pounds(s.amount)} جنيه. شكراً ليك.`, s.endsOn ? `${packText(s.pack)}، لحد ${dayText(s.endsOn)}.` : `${packText(s.pack)}.`, gifts && `بعتلك ${gifts} على ${s.email}. لو ملقتش الرسالة بص في Spam.`].filter(Boolean).join("\n");

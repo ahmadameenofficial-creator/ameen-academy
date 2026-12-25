@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { customers, renewals } from "@/lib/sales/customers";
+import { customers, isDue, left, renewals } from "@/lib/sales/customers";
 import { cairoDay, type SaleRow, type SheetSub } from "@/lib/sales/shared";
 import { BookFile, Install } from "./sales/extras";
 import { History, Sale } from "./sales/history";
@@ -24,6 +24,7 @@ export function SalesApp({ initial }: { initial: State }) {
   const [start, setStart] = useState<Start | null>(null);
   const [round, setRound] = useState(0); // رقم جديد = فورم فاضي
   const [saved, setSaved] = useState("");
+  const [waiting, setWaiting] = useState(false); // «المبيعات» تفتح على اللي مستنيين
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const setup = !!state.setup;
@@ -56,11 +57,12 @@ export function SalesApp({ initial }: { initial: State }) {
   }, [active]);
 
   async function act(body: object) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     const r = await post(body);
     setBusy(false);
     setError(r.ok ? "" : r.error);
+    return r.ok;
   }
   function open(next: Start | null) {
     setStart(next);
@@ -81,7 +83,9 @@ export function SalesApp({ initial }: { initial: State }) {
       </div>
     );
 
-  const alerts = sales.filter((s) => (!s.paid && !s.cancelled) || Object.values(s.steps).some((x) => x.state === "failed")).length;
+  const today = cairoDay();
+  const dueNow = sales.filter((s) => isDue(s, today));
+  const alerts = sales.filter((s) => isDue(s, today) || (left(s) > 0 && !s.dueOn) || Object.values(s.steps).some((x) => x.state === "failed")).length;
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: "new", label: "بيع", count: 0 },
     { key: "renew", label: "التجديدات", count: due.length },
@@ -92,7 +96,7 @@ export function SalesApp({ initial }: { initial: State }) {
     <div className="space-y-6">
       <div role="group" aria-label="العرض" className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
         {tabs.map((t) => (
-          <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => { setTab(t.key); setError(""); }}
+          <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => { setTab(t.key); setWaiting(false); setError(""); }}
             className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === t.key ? "bg-background font-bold shadow-sm" : "text-muted-foreground")}>
             {t.label}{t.count > 0 && <span className="rounded-full bg-brand-50 px-1.5 text-xs font-bold tabular-nums text-brand-800">{t.count}</span>}
           </button>
@@ -104,9 +108,14 @@ export function SalesApp({ initial }: { initial: State }) {
       {/* الفورم بيفضل مكتوب لو راح لتاب تاني ورجع */}
       <div hidden={tab !== "new"} className="space-y-6">
         <Install />
+        {dueNow.length > 0 && (
+          <button type="button" onClick={() => { setWaiting(true); setTab("history"); window.scrollTo({ top: 0 }); }} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-start text-sm font-semibold text-amber-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span>ميعاد دفعهم جه: {dueNow.length}</span><span className="underline">شوفهم</span>
+          </button>
+        )}
         {last ? (
           <section>
-            <h2 role="status" className="text-xl font-bold">{last.paid ? "اتحفظت، والباقي بيكمّل لوحده" : "اتحفظت، ومستنية الدفع"}</h2>
+            <h2 role="status" className="text-xl font-bold">{last.paid ? "اتحفظت، والباقي بيكمّل لوحده" : last.received > 0 ? "اتسجّل اللي دفعه، ومستني الباقي" : "اتحفظت، ومستنية الدفع"}</h2>
             <Sale s={last} busy={busy} act={act} />
             <div className="mt-4 grid gap-2">
               <button type="button" onClick={() => open(null)} className={cn(main, "bg-brand-500 text-white")}>بيعة جديدة</button>
@@ -114,7 +123,7 @@ export function SalesApp({ initial }: { initial: State }) {
             </div>
           </section>
         ) : (
-          <NewSale key={round} start={start} sales={sales} subs={subs} all={all} bookReady={state.book} post={post} onSaved={(id) => { setSaved(id); window.scrollTo({ top: 0 }); }} />
+          <NewSale key={round} start={start} sales={sales} subs={subs} all={all} bookReady={state.book} post={post} busyAct={busy} act={act} onSaved={(id) => { setSaved(id); window.scrollTo({ top: 0 }); }} />
         )}
       </div>
       {tab === "renew" && (sheet.state === "ready" ? <Renewals list={due} onRenew={(r) => open({ customer: r.customer, period: r })} /> : (
@@ -124,7 +133,7 @@ export function SalesApp({ initial }: { initial: State }) {
       ))}
       {tab === "history" && (
         <div className="space-y-8">
-          <History sales={sales} busy={busy} act={act} />
+          <History key={String(waiting)} first={waiting ? "مستنية الدفع" : undefined} sales={sales} busy={busy} act={act} />
           <BookFile ready={state.book} onDone={() => setState((x) => (x.setup ? x : { ...x, book: true }))} />
         </div>
       )}

@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireOwnerApi, unauthorized, badRequest } from "@/lib/admin-api";
-import { cancelSale, createSale, listSales, markPaid, readSubs, recentSale, retryStep, runSale } from "@/lib/sales";
+import { addPayment, cancelSale, createSale, listSales, readSubs, retryStep, runSale, sameSale, setDue } from "@/lib/sales";
 import { bookReady } from "@/lib/sales/book";
 import { ifReady, setupSales } from "@/lib/sales/setup";
 import { METHODS, packInfo } from "@/lib/sales/shared";
@@ -9,6 +9,8 @@ import { METHODS, packInfo } from "@/lib/sales/shared";
 export const maxDuration = 60;
 
 const short = z.string().trim().max(80);
+const money = z.number().int().max(100_000_00);
+const dayOrNone = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).refine((v) => !v || (!isNaN(Date.parse(v)) && Date.parse(v) < Date.now() + 800 * 864e5));
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("setup") }),
   z.object({
@@ -19,16 +21,19 @@ const schema = z.discriminatedUnion("action", [
     whatsapp: short,
     notes: z.string().trim().max(300),
     pack: z.string().trim().max(60).refine((v) => !!packInfo(v)),
-    amount: z.number().int().positive().max(100_000_00),
+    amount: money.positive(),
     method: z.enum(METHODS),
     book: z.boolean(),
     course: z.boolean(),
-    paid: z.boolean(),
-    start: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).refine((v) => !v || (!isNaN(Date.parse(v)) && Date.parse(v) < Date.now() + 800 * 864e5)),
+    now: money.min(0),
+    due: dayOrNone,
+    early: z.boolean(),
+    start: dayOrNone,
     confirmed: z.boolean(),
   }),
   z.object({ action: z.literal("cancel"), id: z.string().uuid() }),
-  z.object({ action: z.literal("pay"), id: z.string().uuid() }),
+  z.object({ action: z.literal("pay"), id: z.string().uuid(), payment: z.string().uuid(), amount: money.positive(), method: z.enum(METHODS), due: dayOrNone }),
+  z.object({ action: z.literal("due"), id: z.string().uuid(), due: dayOrNone }),
   z.object({ action: z.literal("retry"), id: z.string().uuid(), step: z.enum(["course", "email", "sheet"]), force: z.boolean() }),
 ]);
 
@@ -50,10 +55,14 @@ export async function POST(req: Request) {
     if (input.action === "setup") await setupSales();
     else {
       if (input.action === "create") {
-        const recent = input.confirmed ? null : await recentSale(input.email, input.pack, input.id);
-        if (recent) return NextResponse.json({ recent: { pack: recent.pack, amount: recent.amount, paid: recent.status === "PAID" } }, { status: 409 });
+        if (input.now > input.amount) return badRequest("اللي دفعه أكتر من السعر كله");
+        const recent = input.confirmed ? null : await sameSale(input.email, input.pack, input.id);
+        if (recent) return NextResponse.json({ recent }, { status: 409 });
         await createSale(input, session.user.id);
-      } else if (input.action === "pay") await markPaid(input.id, session.user.id);
+      } else if (input.action === "pay") {
+        const no = await addPayment(input.id, input, session.user.id);
+        if (no) return badRequest(no);
+      } else if (input.action === "due") await setDue(input.id, input.due);
       else if (input.action === "cancel") await cancelSale(input.id, session.user.id);
       else await retryStep(input.id, input.step, input.force);
       // البيعة اتحفظت. الباقي بيكمّل على السيرفر حتى لو التطبيق اتقفل

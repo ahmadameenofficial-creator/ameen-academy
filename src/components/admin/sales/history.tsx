@@ -3,23 +3,24 @@
 import { useState } from "react";
 import { IconAlertTriangle, IconBook, IconCheck, IconClock, IconLoader2, IconRefresh, IconSchool, IconTable, type Icon } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { latin, saleText, whatsapp } from "@/lib/sales/customers";
-import type { SaleRow, Step } from "@/lib/sales/shared";
+import { dueText, isDue, latin, left, owing, saleText, whatsapp } from "@/lib/sales/customers";
+import { cairoDay, type SaleRow, type Step } from "@/lib/sales/shared";
 import { Choices, day, field, main, Message, money, soft, when } from "./parts";
+import { DueBox, PayBox, type Act } from "./payment";
 
 const failing = (s: SaleRow) => Object.values(s.steps).some((x) => x.state === "failed");
-const FILTERS: Record<string, (s: SaleRow) => boolean> = { "الكل": () => true, "مستنية الدفع": (s) => !s.paid && !s.cancelled, "محتاجة تتراجع": failing };
+const FILTERS: Record<string, (s: SaleRow) => boolean> = { "الكل": () => true, "مستنية الدفع": (s) => left(s) > 0, "محتاجة تتراجع": failing };
 
-export function History({ sales, busy, act }: { sales: SaleRow[]; busy: boolean; act: (body: object) => void }) {
-  const [filter, setFilter] = useState("الكل");
+export function History({ sales, busy, act, first = "الكل" }: { sales: SaleRow[]; busy: boolean; act: Act; first?: string }) {
+  const [filter, setFilter] = useState(first);
   const [q, setQ] = useState("");
   const text = latin(q).trim().toLowerCase();
-  const list = sales.filter(FILTERS[filter]).filter((s) => !text || [s.email, s.phone, s.whatsapp, s.pack].some((v) => v?.toLowerCase().includes(text)));
-  const waiting = sales.filter(FILTERS["مستنية الدفع"]);
+  const list = (filter === "مستنية الدفع" ? owing(sales) : sales.filter(FILTERS[filter])).filter((s) => !text || [s.email, s.phone, s.whatsapp, s.pack].some((v) => v?.toLowerCase().includes(text)));
+  const waiting = owing(sales);
   if (!sales.length) return <p className="py-6 text-center text-muted-foreground">أول بيعة هتظهر هنا.</p>;
   return (
     <section className="space-y-4">
-      {waiting.length > 0 && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">مستني {money(waiting.reduce((n, s) => n + s.amount, 0))} جنيه من {waiting.length === 1 ? "بيعة واحدة" : waiting.length === 2 ? "بيعتين" : `${waiting.length} ${waiting.length < 11 ? "بيعات" : "بيعة"}`}.</p>}
+      {waiting.length > 0 && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">مستني {money(waiting.reduce((n, s) => n + left(s), 0))} جنيه من {waiting.length === 1 ? "بيعة واحدة" : waiting.length === 2 ? "بيعتين" : `${waiting.length} ${waiting.length < 11 ? "بيعات" : "بيعة"}`}.</p>}
       <input type="search" aria-label="دوّر في المبيعات" placeholder="دوّر بالإيميل أو الموبايل أو الخدمة" className={field} value={q} onChange={(e) => setQ(e.target.value)} />
       <Choices title="اعرض" options={Object.keys(FILTERS)} value={filter} onPick={setFilter} />
       {list.length === 0 ? <p className="py-6 text-center text-muted-foreground">مفيش حاجة هنا.</p> : (
@@ -29,14 +30,17 @@ export function History({ sales, busy, act }: { sales: SaleRow[]; busy: boolean;
   );
 }
 
-export function Sale({ s, busy, act }: { s: SaleRow; busy: boolean; act: (body: object) => void }) {
-  const [sure, setSure] = useState(false);
+export function Sale({ s, busy, act, onPaid }: { s: SaleRow; busy: boolean; act: Act; onPaid?: () => void }) {
+  const [box, setBox] = useState<"" | "pay" | "due" | "cancel">("");
+  const rest = left(s);
+  const today = cairoDay();
+  const sent = s.paid || s.early;
   const text = saleText(s);
   const { course, email, sheet } = s.steps;
   // الكتاب والكورس في رسالة واحدة، فلو الرسالة وقعت الاتنين موصلوش
   const steps: { label: string; icon: Icon; state: string; error: string | null; retry: Step }[] = [{ label: "الشيت", icon: IconTable, ...sheet, retry: "sheet" }];
-  if (s.paid && s.wantBook) steps.push({ label: "الكتاب", icon: IconBook, ...email, retry: "email" });
-  if (s.paid && s.wantCourse) {
+  if (sent && s.wantBook) steps.push({ label: "الكتاب", icon: IconBook, ...email, retry: "email" });
+  if (sent && s.wantCourse) {
     const mail = email.state !== "done" && !(course.state === "failed");
     steps.push({ label: "الكورس", icon: IconSchool, ...(mail ? email : course), retry: mail ? "email" : "course" });
   }
@@ -46,7 +50,8 @@ export function Sale({ s, busy, act }: { s: SaleRow; busy: boolean; act: (body: 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold" dir="ltr" style={{ textAlign: "right" }}>{s.email}</p>
-          <p className="text-sm text-muted-foreground"><bdi>{s.pack}</bdi>، {s.method}{s.cancelled ? <strong className="text-foreground">، ملغية</strong> : !s.paid && <strong className="text-amber-800">، مستنية الدفع</strong>}</p>
+          <p className="text-sm text-muted-foreground"><bdi>{s.pack}</bdi>، {s.method}{s.cancelled && <strong className="text-foreground">، ملغية</strong>}</p>
+          {rest > 0 && <p className={cn("text-sm font-bold", isDue(s, today) ? "text-red-800" : "text-amber-800")}>{s.received > 0 && `دفع ${money(s.received)}، باقي ${money(rest)}. `}{dueText(s.dueOn, today)}</p>}
           <p className="text-xs text-muted-foreground">{when(s.createdAt)}{s.endsOn && `، ينتهي ${day(s.endsOn)}`}</p>
         </div>
         <p className="shrink-0 text-lg font-bold tabular-nums">{money(s.amount)}</p>
@@ -72,14 +77,17 @@ export function Sale({ s, busy, act }: { s: SaleRow; busy: boolean; act: (body: 
       ))}
       {!s.cancelled && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!s.paid && !sure && <button type="button" disabled={busy} onClick={() => act({ action: "pay", id: s.id })} className={cn(main, "min-h-11 flex-1 basis-full bg-brand-500 py-2.5 text-white")}>تم الدفع</button>}
-          {!sure && <Message href={whatsapp(s.phone ?? "", text)} text={text} label={s.paid ? "ابعت تأكيد" : "فكّره يدفع"} />}
-          {!s.paid && !sure && <button type="button" disabled={busy} onClick={() => setSure(true)} className={soft}>إلغاء</button>}
-          {sure && (
+          {!box && rest > 0 && <button type="button" disabled={busy} onClick={() => setBox("pay")} className={cn(main, "min-h-11 flex-1 basis-full bg-brand-500 py-2.5 text-white")}>سجّل اللي دفعه</button>}
+          {!box && <Message href={whatsapp(s.phone ?? "", text)} text={text} label={s.paid ? "ابعت تأكيد" : "فكّره يدفع"} />}
+          {!box && rest > 0 && <button type="button" disabled={busy} onClick={() => setBox("due")} className={soft}>غيّر الميعاد</button>}
+          {!box && rest > 0 && <button type="button" disabled={busy} onClick={() => setBox("cancel")} className={soft}>إلغاء</button>}
+          {box === "pay" && <PayBox s={s} busy={busy} act={act} onClose={(ok) => { setBox(""); if (ok) onPaid?.(); }} />}
+          {box === "due" && <DueBox s={s} busy={busy} act={act} onClose={() => setBox("")} />}
+          {box === "cancel" && (
             <>
-              <p className="basis-full text-sm font-semibold">تلغي البيعة دي؟ هتتعلم «ملغي» في الشيت.</p>
-              <button type="button" disabled={busy} onClick={() => { setSure(false); act({ action: "cancel", id: s.id }); }} className={cn(soft, "border-foreground bg-foreground text-background hover:bg-foreground")}>الغيها</button>
-              <button type="button" onClick={() => setSure(false)} className={soft}>سيبها</button>
+              <p className="basis-full text-sm font-semibold">تلغي البيعة دي؟ هتتعلم «ملغي» في الشيت.{s.received > 0 && ` الـ${money(s.received)} جنيه اللي دفعها هتفضل في الدخل.`}</p>
+              <button type="button" disabled={busy} onClick={() => { setBox(""); void act({ action: "cancel", id: s.id }); }} className={cn(soft, "border-foreground bg-foreground text-background hover:bg-foreground")}>الغيها</button>
+              <button type="button" onClick={() => setBox("")} className={soft}>سيبها</button>
             </>
           )}
         </div>
