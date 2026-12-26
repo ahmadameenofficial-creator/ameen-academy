@@ -57,6 +57,8 @@ dd{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .tx small{color:var(--soft);font-size:14px}
 .tx small.wait{color:var(--tint)}
 .tx small.bad{color:var(--bad)}
+.tx .pen{color:var(--soft);line-height:0}
+.tx .pen svg{width:17px;height:17px}
 .num{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:32px 24px;text-align:center;color:var(--soft);margin-top:12px}
 .empty strong{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}

@@ -113,6 +113,25 @@
     }
     return list.map(([w, v]) => [w, v + (extra[w] || 0)]);
   }
-  root.Core = { balances, business, parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, dues, usual, search };
+  /** نفس الصف؟ الوقت في الشيت "07:50 PM" وعندنا "19:50"، والتحويل ملوش وقت */
+  const same = (p, q) => p.t === q.t && p.d === q.d && p.a === q.a && ["c", "w", "n", "to"].every((k) => String(p[k] ?? "").trim() === String(q[k] ?? "").trim()) && (p.t === "move" || clock(p.h) === clock(q.h));
+  /** التعديلات والمسح اللي لسه موصلوش الشيت، فوق آخر نسخة منه. item فاضي = مسح */
+  function applyFixes(rows, fixes) {
+    const list = [...rows];
+    for (const f of fixes) {
+      let i = f.old.r ? list.findIndex((x) => x.r === f.old.r && same(x, f.old)) : -1;
+      if (i < 0) i = list.findIndex((x) => same(x, f.old));
+      if (i < 0) continue;
+      const { r, due, q } = list[i];
+      if (f.item) list[i] = { ...f.item, ...(r && { r }), ...(due && { due }), ...(q && { q }), fix: f };
+      else list.splice(i, 1);
+    }
+    return list;
+  }
+  /** فرق التعديل في المحافظ: القديم بيرجع والجديد بيتحسب */
+  const fixMoney = (fixes) => fixes.flatMap((f) => [{ ...f.old, a: -f.old.a, fee: 0 }, ...(f.item ? [f.item] : [])]);
+  /** وفرقه في الالتزامات لو الصف كان سداد */
+  const fixDues = (fixes) => fixes.filter((f) => f.old.due).map((f) => ({ due: f.old.due, item: { a: (f.item?.a ?? 0) - f.old.a } }));
+  root.Core = { same, applyFixes, fixMoney, fixDues, balances, business, parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, dues, usual, search };
   if (typeof module !== "undefined") module.exports = root.Core;
 })(typeof window === "undefined" ? globalThis : window);

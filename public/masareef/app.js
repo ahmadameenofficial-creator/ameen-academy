@@ -11,6 +11,8 @@ const write = (k, v) => { try { localStorage.setItem(`masareef.${k}`, JSON.strin
 // الشيت هو الأصل. data = آخر نسخة منه، queue = اللي اتسجل ولسه موصلش
 let data = read("data", { items: [], balances: [], cats: [] });
 let queue = read("queue", []);
+let fixes = read("fixes", []); // تعديل أو مسح لصف في الشيت، لسه موصلش
+let lost = read("lost", ""); // تعديل الشيت رفضه، بيفضل ظاهر لحد ما يشوفه
 let prefs = read("prefs", {});
 let month = C.dayKey().slice(0, 7);
 let picked = C.dayKey(); // اليوم المختار في الكالندر
@@ -50,8 +52,8 @@ const WHY = {
   login: "سجّل دخولك الأول.",
   net: "مش قادر أوصل للشيت دلوقتي.",
   retry: "الشيت مردش. هجرّب تاني لوحدي.",
-  gone: "الصف ده اتغير في الشيت. حدّثت البيانات، جرّب تاني.",
-  locked: "دي بيعة متسجلة في الشيتين. عدّلها من الشيت.",
+  gone: "الصف ده اتغير في الشيت نفسه. راجعه وعدّله تاني.",
+  locked: "دي بيعة. عدّلها من «بيع جديد» عشان تتعدل في الشيتين.",
 };
 const why = (r) => (r.error === "layout" || r.error === "bad" ? r.detail : WHY[r.error]) || "حصلت مشكلة، جرّب تاني.";
 
@@ -71,7 +73,9 @@ function sync() {
 }
 async function flush() {
   trouble = "";
-  for (const q of queue.filter((x) => !x.err)) {
+  // بالترتيب اللي اتعملوا بيه، عشان التعديل يوصل بعد الصف اللي بيعدّله
+  for (const q of [...queue.filter((x) => !x.err), ...fixes].sort((p, r) => (p.at ?? 0) - (r.at ?? 0))) {
+    if (q.old) { if (fixes.includes(q) && !(await sendFix(q))) return; continue; }
     if (!queue.includes(q)) continue;
     q.sent = true; // من هنا ممكن يكون اتكتب في الشيت، فميتعدلش
     write("queue", queue);
@@ -80,11 +84,18 @@ async function flush() {
       queue = queue.filter((x) => x !== q);
       const d = q.due && data.dues?.find((y) => y.name === q.due.name && y.kind === q.due.kind);
       if (d) d.left = Math.max(0, d.left - q.item.a);
-      data.items.push(q.item, ...(q.item.fee ? [feeOf(q.item)] : [])); // يفضل ظاهر لحد ما النسخة الجديدة توصل
+      data.balances = C.balances(data.balances, [q.item]);
+      data.items.push({ ...q.item, ...(q.due && { due: q.due }) }, ...(q.item.fee ? [feeOf(q.item)] : [])); // يفضل ظاهر لحد ما النسخة الجديدة توصل
       write("data", data);
     } else if (["bad", "dup"].includes(r.error)) {
       q.err = r.error === "dup" ? "dup" : why(r);
       q.sent = false;
+      // كان معدّلها وهي بتتبعت: الشيت مكتبش حاجة، فنبعتها من الأول بالتعديل
+      const f = fixes.find((y) => y.q === q.id);
+      if (f) {
+        saveFixes(fixes.filter((y) => y !== f));
+        if (f.item) { q.item = f.item; q.id = uuid(); delete q.err; busy.again = true; } else queue = queue.filter((x) => x !== q);
+      }
     } else {
       trouble = why(r);
       write("queue", queue);
@@ -94,16 +105,58 @@ async function flush() {
     render();
   }
   const r = await call("load", { from: from() });
-  if (r.ok) { data = { ...r, items: [...r.items, ...(r.moves ?? [])], moves: !!r.moves }; write("data", r); } else trouble = why(r);
+  if (r.ok) { data = { ...r, items: [...r.items, ...(r.moves ?? [])], moves: !!r.moves }; write("data", data); } else trouble = why(r);
   const dup = queue.find((x) => x.err === "dup");
   if (dup) askDup(dup);
 }
+
+const saveFixes = (list) => { fixes = list; return write("fixes", list); };
+/** false = الشيت مردش، فنقف ونعيد بعدين بنفس الرقم */
+async function sendFix(f) {
+  f.sent = true;
+  saveFixes(fixes);
+  const r = await call(f.item ? "edit" : "remove", { id: f.id, old: f.old, ...(f.item && { item: f.item }) });
+  if (!r.ok && !["bad", "gone", "locked"].includes(r.error)) { trouble = why(r); return false; }
+  if (r.ok) {
+    for (const x of C.fixDues([f])) { const d = data.dues?.find((y) => y.name === x.due.name && y.kind === x.due.kind); if (d) d.left = Math.max(0, d.left - x.item.a); }
+    data.items = C.applyFixes(data.items, [f]).map(({ fix, ...x }) => x);
+    data.balances = C.balances(data.balances, C.fixMoney([f]));
+    write("data", data);
+    if (f.item) toast("التعديل اتسمّع في الشيت.");
+  } else {
+    lost = `${f.item ? "تعديل" : "مسح"} «${f.old.n || f.old.c || "الحركة"}» (${C.money(f.old.a)}) متحفظش في الشيت: ${why(r)}`;
+    write("lost", lost);
+  }
+  saveFixes(fixes.filter((x) => x !== f));
+  render();
+  return true;
+}
+/** item = null يعني مسح. بيبان على طول، وبيتبعت للشيت لوحده حتى لو مفيش نت دلوقتي */
+function addFix(x, item) {
+  const f = x.fix && fixes.includes(x.fix) && !x.fix.sent ? x.fix : null;
+  let next;
+  if (f) next = item && C.same(item, f.old) ? fixes.filter((y) => y !== f) : fixes.map((y) => (y === f ? { ...f, item, at: Date.now() } : y));
+  else if (item && C.same(item, x)) return true;
+  else {
+    const old = Object.fromEntries(["t", "r", "d", "h", "a", "c", "w", "n", "to"].filter((k) => x[k] !== undefined).map((k) => [k, x[k]])), due = x.due ?? x.q?.due;
+    next = [...fixes, { id: uuid(), at: Date.now(), old: { ...old, ...(due && { due }) }, item, ...(x.q && queue.includes(x.q) && { q: x.q.id }) }];
+  }
+  const before = fixes;
+  if (!saveFixes(next)) { fixes = before; toast("مساحة الموبايل مليانة، والتعديل متحفظش."); return false; }
+  render();
+  sync();
+  return true;
+}
+/** الدفعات والتعديلات اللي لسه موصلوش، لحساب المتبقي */
+const duesQueue = (skip) => [...queue.filter((q) => q !== skip), ...C.fixDues(fixes)];
+/** لسه على الموبايل بس، فبيتعدل في مكانه */
+const local = (x) => !!x?.q && queue.includes(x.q) && !x.q.sent;
 
 /** رسوم التحويل بتنزل مصروف لوحدها، زي ما السكربت بيكتبها */
 const feeOf = (x) => ({ t: "out", d: x.d, h: x.h, a: x.fee, c: "رسوم", w: x.w, n: `رسوم تحويل من ${x.w} لـ ${x.to}` });
 const uuid = () => crypto.randomUUID();
 function enqueue(op) {
-  const next = [...queue, op];
+  const next = [...queue, { ...op, at: Date.now() }];
   if (!write("queue", next)) { toast("مساحة الموبايل مليانة، والحركة متحفظتش."); return false; }
   queue = next;
   render();
@@ -150,7 +203,7 @@ function dayName(d) {
   return d === C.dayKey() ? "النهارده" : d === C.dayKey(y) ? "امبارح" : fmt(at(d), { weekday: "long", day: "numeric", month: "long" });
 }
 const ltr = (text, className = "") => el("bdi", { textContent: text, className, dir: "ltr" });
-const everything = () => [...data.items, ...queue.map((q) => ({ ...q.item, n: q.sale?.email ?? q.item.n, q })), ...queue.filter((q) => q.item.fee).map((q) => ({ ...feeOf(q.item), q }))];
+const everything = () => C.applyFixes([...data.items, ...queue.map((q) => ({ ...q.item, n: q.sale?.email ?? q.item.n, q })), ...queue.filter((q) => q.item.fee).map((q) => ({ ...feeOf(q.item), q, feeRow: true }))], fixes);
 
 function render() {
   const now = C.dayKey();
@@ -200,7 +253,7 @@ function render() {
 }
 /** رصيد الشيت + اللي لسه موصلوش */
 function balances() {
-  return C.balances(data.balances, queue.map((q) => q.item));
+  return C.balances(data.balances, [...queue.map((q) => q.item), ...C.fixMoney(fixes)]);
 }
 /** بعد كام يوم، والمتأخر بيبان */
 function whenText(d, now) {
@@ -211,7 +264,7 @@ function whenText(d, now) {
 const monthName = (m) => fmt(at(`${m}-01`), { month: "long" });
 /** سطر واحد في الأول: عليك كام وأقرب ميعاد. والتفاصيل في «عليك» */
 function oweView(current, now) {
-  const box = $("bills-box"), list = C.dues(data.dues ?? [], queue, now), open = list.filter((d) => d.left), fresh = list.filter((d) => d.renew);
+  const box = $("bills-box"), list = C.dues(data.dues ?? [], duesQueue(), now), open = list.filter((d) => d.left), fresh = list.filter((d) => d.renew);
   box.hidden = !current || out || view === "dues" || !(open.length || fresh.length);
   if (box.hidden) return;
   const next = open[0];
@@ -230,7 +283,7 @@ function showView(v) {
   if (scrollY > top || v === "dues") scrollTo({ top });
 }
 function duesView(now) {
-  const list = C.dues(data.dues, queue, now), open = list.filter((d) => d.left || d.renew), done = list.filter((d) => !d.left && !d.renew);
+  const list = C.dues(data.dues, duesQueue(), now), open = list.filter((d) => d.left || d.renew), done = list.filter((d) => !d.left && !d.renew);
   const add = el("button", { type: "button", className: "ghost wide", textContent: "زوّد التزام" });
   add.onclick = () => openBill();
   const row = (d) => {
@@ -271,12 +324,12 @@ async function renew(d, b) {
 }
 function status() {
   const bad = queue.filter((q) => q.err).length;
-  const n = queue.length;
+  const n = queue.length + fixes.length;
   const wait = n === 1 ? "حركة واحدة مستنية تتبعت" : n === 2 ? "حركتين مستنيين يتبعتوا" : `${n} حركات مستنية تتبعت`;
-  const text = out ? `سجّل دخولك بحساب الأكاديمية عشان تشوف حساباتك.${n ? ` ${wait}.` : ""} دوس هنا.` : bad ? "فيه حركة الشيت رفضها. دوس عليها تحت وصلّحها." : trouble ? `${trouble}${n ? ` ${wait}.` : ""} دوس تجرّب تاني.` : n ? `${wait}.` : data.mode === "test" ? "وضع التجربة: بيكتب في نسخة، مش في شيتك الأصلي." : "";
+  const text = out ? `سجّل دخولك بحساب الأكاديمية عشان تشوف حساباتك.${n ? ` ${wait}.` : ""} دوس هنا.` : lost ? `${lost} دوس هنا لما تشوفها.` : bad ? "فيه حركة الشيت رفضها. دوس عليها تحت وصلّحها." : trouble ? `${trouble}${n ? ` ${wait}.` : ""} دوس تجرّب تاني.` : n ? `${wait}.` : data.mode === "test" ? "وضع التجربة: بيكتب في نسخة، مش في شيتك الأصلي." : "";
   $("status").textContent = text;
   $("status").hidden = !text;
-  $("status").classList.toggle("bad", !out && !!(bad || trouble));
+  $("status").classList.toggle("bad", !out && !!(lost || bad || trouble));
 }
 const empty = (title, text) => [el("div", { className: "empty" }, el("strong", { textContent: title }), text)];
 
@@ -317,6 +370,9 @@ function listView(list, items) {
   }
   return list.length ? days(list) : empty("مفيش حركة في الشهر ده", "سجّل أول واحدة من الزراير اللي تحت.");
 }
+const locked = (x) => !!x.q?.sale || (x.t === "in" && /@/.test(x.n));
+/** علامة إن السطر بيتعدل */
+const pen = () => el("i", { className: "pen", innerHTML: '<svg aria-hidden="true"><use href="#i-pen"/></svg>' });
 function days(list) {
   return C.byDay(list).map(([d, txs]) => {
     const panel = el("div", { className: "panel" });
@@ -324,8 +380,8 @@ function days(list) {
       const move = x.t === "move";
       const main = x.n || x.c || (move && "تحويل") || (x.t === "in" ? "دخل" : "مصروف");
       const sub = move ? `تحويل من ${x.w} لـ ${x.to}` : [x.n ? x.c : "", x.w].filter(Boolean).join("، ");
-      const note = x.q?.err ? el("small", { className: "bad", textContent: x.q.err === "dup" ? "متسجل قبل كده، دوس عشان تقرر" : x.q.err }) : el("small", { className: x.q ? "wait" : "", textContent: x.q ? `${sub}، لسه موصلش للشيت` : sub });
-      const row = el("button", { className: "tx", type: "button" }, el("span", {}, el("strong", { textContent: main }), note), ltr(move ? C.money(x.a) : C.signed(x.t === "in" ? x.a : -x.a), `num ${x.t}`));
+      const note = x.q?.err ? el("small", { className: "bad", textContent: x.q.err === "dup" ? "متسجل قبل كده، دوس عشان تقرر" : x.q.err }) : el("small", { className: x.q ? "wait" : "", textContent: x.fix ? `${sub}، التعديل لسه موصلش للشيت` : x.q ? `${sub}، لسه موصلش للشيت` : sub });
+      const row = el("button", { className: "tx", type: "button" }, el("span", {}, el("strong", { textContent: main }), note), ltr(move ? C.money(x.a) : C.signed(x.t === "in" ? x.a : -x.a), `num ${x.t}`), ...(locked(x) ? [] : [pen()]));
       row.onclick = () => openRow(x);
       panel.append(row);
     }
@@ -384,16 +440,14 @@ function categories() {
 }
 function openRow(x) {
   if (x.q?.err === "dup") return void askDup(x.q);
-  if (x.q?.sent) return toast("بيتبعت للشيت دلوقتي. عدّله بعد ما يوصل.");
-  if (x.q?.sale) return toast("دي بيعة. البيع بقى من «بيع جديد».");
-  if (x.q?.due) return openPay(x.q.due, x);
-  if (!x.q && !x.r) return void (toast("لحظة، بحدّث من الشيت."), sync());
-  if (!x.q && x.t === "in" && x.n.includes("@")) return toast(WHY.locked);
+  if (locked(x)) return toast(WHY.locked);
+  if (x.feeRow) { if (x.q.sent) return toast("الرسوم بتتبعت مع التحويل. عدّلها بعد ما توصل."); return openRow({ ...x.q.item, q: x.q }); }
+  if (x.q?.due && local(x)) return openPay(x.q.due, x);
   openSheet(x.t, x);
 }
 /** سداد التزام: كله أو جزء. left = اللي عليه من غير الدفعة اللي بيعدّلها دلوقتي */
 function openPay(due, x = null) {
-  const d = C.dues(data.dues ?? [], queue.filter((q) => q !== x?.q), C.dayKey()).find((y) => y.name === due.name && y.kind === due.kind);
+  const d = C.dues(data.dues ?? [], duesQueue(x?.q), C.dayKey()).find((y) => y.name === due.name && y.kind === due.kind);
   if (!d) return toast("مش لاقي الالتزام ده في الشيت.");
   openSheet("pay", x, d);
 }
@@ -409,7 +463,7 @@ function openSheet(kind, x = null, due = null) {
   $("wallet-title").textContent = move ? "من محفظة" : kind !== "in" ? "دفعت من" : "وصلت على";
   $("cats-box").hidden = kind !== "out";
   $("to-box").hidden = !move;
-  $("fee-box").hidden = !move || !!(x && !x.q); // بعد التسجيل الرسوم مصروف لوحده
+  $("fee-box").hidden = !move || !!(x && !local(x)); // بعد التسجيل الرسوم مصروف لوحده
   $("fee").value = x?.fee ? String(x.fee / 100) : "";
   $("amount").value = from ? String(from.a / 100) : "";
   $("note").value = pay ? (x?.n ?? "").replace(`سداد ${due.name}`, "").replace(/^ — /, "") : from?.n ?? "";
@@ -482,7 +536,7 @@ function dayChips(custom = false) {
 }
 const problem = (text, field) => { $("error").textContent = text; $("sheet").scrollTop = 0; field?.focus(); };
 
-$("form").onsubmit = async (e) => {
+$("form").onsubmit = (e) => {
   e.preventDefault();
   if (!$("sheet").open || $("save").disabled) return; // دوستين ورا بعض
   const a = C.parseAmount($("amount").value);
@@ -501,19 +555,18 @@ $("form").onsubmit = async (e) => {
   if (draft.kind === "in" && note.includes("@")) return problem("دي شكلها بيعة. سجّلها من «بيع جديد».");
   const item = due ? { t: "out", d: $("date").value, h: $("time").value, a, c: draft.c, w: draft.w, n: `سداد ${due.name}${note ? ` — ${note}` : ""}` } : { t: draft.kind, d: $("date").value, h: $("time").value, a, c: draft.kind === "out" ? draft.c : "", w: draft.w, n: note, ...(move && { to: draft.to, ...(fee && { fee }) }) };
   const old = editing;
-  if (old && !old.q) {
-    const { q, ...row } = old;
-    if (!(await change("edit", { old: row, item }))) return;
-    toast("اتعدّلت.");
+  if (old && !local(old)) {
+    const ref = old.due ?? old.q?.due, d = ref && C.dues(data.dues ?? [], duesQueue(), C.dayKey()).find((y) => y.name === ref.name && y.kind === ref.kind);
+    if (d && a > d.left + old.a) return problem(`ده سداد ${d.name}، وأقصى مبلغ ${C.money(d.left + old.a)}`, $("amount"));
+    delete item.fee;
+    if (!addFix(old, item)) return;
+    toast(C.same(old, item) ? "مفيش حاجة اتغيرت." : navigator.onLine ? "اتعدّلت، وبتتسمّع في الشيت." : "اتعدّلت، وهتتسمّع في الشيت أول ما النت يرجع.");
   } else {
-    if (old?.q) {
-      if (old.q.sent) return problem("بدأت تتبعت للشيت. استنى لما توصل وعدّلها.");
-      queue = queue.filter((x) => x !== old.q);
-    }
+    if (old) queue = queue.filter((x) => x !== old.q);
     if (!enqueue({ id: uuid(), item, ...(due && { due: { name: due.name, kind: due.kind, r: due.r } }) })) return;
     prefs = { ...prefs, [`cat-${draft.kind}`]: draft.c, [`wallet-${draft.kind}`]: draft.w };
     write("prefs", prefs);
-    toast(due ? (a === due.left ? `${due.name}: اتدفع كله.` : `اتدفع ${C.money(a)}، وفاضل ${C.money(due.left - a)}.`) : move ? `اتحوّل ${C.money(a)} جنيه من ${draft.w} لـ ${draft.to}.` : `اتسجل ${C.money(a)} جنيه.`);
+    toast(due ? (a === due.left ? `${due.name}: اتدفع كله.` : `اتدفع ${C.money(a)}، وفاضل ${C.money(due.left - a)}.`) : move ? `اتحوّل ${C.money(a)} جنيه من ${draft.w} لـ ${draft.to}.` : `اتسجل ${C.money(a)} جنيه ${item.t === "in" ? "على" : "من"} ${draft.w}.`, () => { const y = everything().reverse().find((x) => !x.feeRow && C.same(x, item)); if (y) openRow(y); }, "عدّلها");
   }
   month = item.d.slice(0, 7);
   picked = item.d;
@@ -522,33 +575,17 @@ $("form").onsubmit = async (e) => {
   $("sheet").close();
 };
 $("more").onclick = () => { more = true; $("form").requestSubmit(); };
-/** التعديل والمسح بيتأكدوا من الشيت على طول، فمحتاجين نت */
-async function change(action, body) {
-  $("save").disabled = $("remove").disabled = true;
-  $("error").textContent = "";
-  await busy?.done;
-  const r = await call(action, body);
-  $("save").disabled = $("remove").disabled = false;
-  if (r.ok) {
-    data.items = data.items.filter((i) => !(i.t === body.old.t && i.r === body.old.r));
-    if (action === "edit") data.items.push(body.item);
-  } else problem(r.error === "net" ? "التعديل والمسح محتاجين نت. جرّب تاني." : why(r));
-  sync();
-  return r.ok;
-}
-$("remove").onclick = async () => {
+$("remove").onclick = () => {
   const x = editing;
-  if (x.q) {
-    if (x.q.sent) return problem("بدأت تتبعت للشيت. استنى لما توصل.");
+  if (local(x)) {
     dropQueued(x.q);
     $("sheet").close();
     return toast("اتمسحت.", () => enqueue({ ...x.q, id: uuid() }));
   }
-  const { q, ...old } = x;
-  if (!(await change("remove", { old }))) return;
+  if (!addFix(x, null)) return;
   $("sheet").close();
-  const { r, due, ...item } = old;
-  toast(old.due ? `اتمسحت، والمبلغ رجع على ${old.due.name}.` : old.t === "move" ? "التحويل اتمسح. لو كان ليه رسوم، امسحها من المصاريف." : "اتمسحت من الشيت.", () => enqueue({ id: uuid(), item: { ...item, h: C.clock(item.h) || "12:00" }, ...(due && { due }) }));
+  const { r, q, fix, due = q?.due, ...item } = x, old = { t: x.t, due }, mine = fixes.at(-1);
+  toast(old.due ? `اتمسحت، والمبلغ رجع على ${old.due.name}.` : old.t === "move" ? "التحويل اتمسح. لو كان ليه رسوم، امسحها من المصاريف." : "اتمسحت.", () => mine && !mine.item && fixes.includes(mine) && !mine.sent && C.same(mine.old, x) ? (saveFixes(fixes.filter((y) => y !== mine)), render()) : enqueue({ id: uuid(), item: { ...item, h: C.clock(item.h) || "12:00" }, ...(due && { due }) }));
 };
 
 // ---------- سقف الشهر ----------
@@ -622,10 +659,11 @@ $("bill-form").onsubmit = async (e) => {
 };
 
 let timer;
-function toast(text, undo) {
+function toast(text, undo, label2 = "رجّعها") {
   const [label, btn] = $("toast").children;
   label.textContent = text;
   btn.hidden = !undo;
+  btn.textContent = label2;
   btn.onclick = () => { $("toast").hidden = true; undo?.(); };
   $("toast").hidden = false;
   clearTimeout(timer);
@@ -635,7 +673,7 @@ function toast(text, undo) {
 $("amount").oninput = $("fee").oninput = afterMove;
 $("refresh").onclick = sync;
 $("search").oninput = render;
-$("status").onclick = () => (out ? location.assign(LOGIN) : sync());
+$("status").onclick = () => { if (out) return location.assign(LOGIN); lost = ""; write("lost", ""); sync(); };
 localStorage.removeItem("masareef.link"); // المفتاح القديم مبقاش له لازمة على الجهاز
 document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => openSheet(b.dataset.add)));
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
