@@ -58,12 +58,31 @@ export interface SaleRow {
   early: boolean; // اشتغل قبل ما يكمّل
   cancelled: boolean;
   createdAt: string;
+  updatedAt: string;
+  parts: number; // اتدفعت على كام مرة
   endsOn: string | null;
   steps: Record<Step, { state: StepState; error: string | null }>;
 }
 
 /** صف من شيت الاشتراكات */
-export interface SheetSub { email: string; name: string; user: string; phone: string; pack: string; a: number; on: string; status: string; end: string }
+export interface SheetSub { email: string; name: string; user: string; phone: string; pack: string; a: number; on: string; status: string; end: string; r?: number; k?: string; w?: string; note?: string }
+/** صف من شيت العملاء. k = بصمة الصف وقت ما اتقرا */
+export interface SheetClient { r: number; k: string; name: string; phone: string; user: string; email: string; status: string; note: string }
+/** الشيت زي ما اتقرا. at = امتى بساعة السيرفر */
+export interface SheetData { subs: SheetSub[]; loose: SheetSub[]; clients: SheetClient[] | null; test: boolean; at: string }
+
+export type ClientSet = Partial<Record<"name" | "phone" | "user" | "email" | "status" | "note", string>>;
+export type SubSet = Partial<Record<"email" | "phone" | "user" | "pack" | "on" | "end" | "w" | "status" | "note", string>> & { a?: number };
+/** تعديل عميل واحد: الخانات اللي اتغيرت بس */
+export interface PersonEdit {
+  id: string;
+  email: string; // الإيميل القديم
+  contact: { email?: string; phone?: string; user?: string };
+  clients: { r: number; k: string; set: ClientSet }[];
+  subs: { r: number; k: string; set: SubSet; income: boolean; was: { pack: string; a: number; on: string } }[];
+  add: ClientSet | null;
+  summary: string;
+}
 
 /** يوم القاهرة: 2026-12-24 */
 export const cairoDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d);

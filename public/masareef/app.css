@@ -79,6 +79,7 @@ dd{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .sums td{font-weight:700}
 .report{padding:20px;margin-top:12px}
 .report>p{color:var(--soft);font-size:15px}
+.shop .between{padding:7px 0;font-size:16px}
 .bar{display:block;width:100%;padding:0;margin-top:16px;text-align:start}
 .between{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .bar .than{display:block;margin:4px 0 0}
@@ -87,7 +88,7 @@ dd{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .bar i{display:block;height:8px;margin-top:6px;border-radius:4px;background:var(--tint);min-width:4px}
 .bar small{color:var(--soft);font-size:14px;margin-inline-start:10px}
 
-.dock{position:fixed;inset-inline:0;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 32px),488px);margin:auto;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;padding:6px;border-radius:32px;border:1px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(29,29,31,.16)}
+.dock{position:fixed;inset-inline:0;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 32px),488px);margin:auto;display:grid;grid-template-columns:1.4fr;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:6px;border-radius:32px;border:1px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(29,29,31,.16)}
 .dock button,.dock a{display:grid;place-items:center;text-decoration:none;color:inherit;min-height:52px;border-radius:26px;font-weight:700;font-size:17px}
 .dock button:first-child,.pill,.mini{background:var(--ink);color:#fff}
 .dock button:active,.pill:active{opacity:.75}
@@ -143,6 +144,8 @@ legend,.field span{font-size:15px;color:var(--soft);margin-bottom:6px}
 dialog .hint{padding:0 0 12px}
 h3{font-size:17px;margin-top:8px}
 .wide{width:100%;margin-top:10px}
+dialog .after{color:var(--ink);font-variant-numeric:tabular-nums}
+.after:empty{display:none}
 .find input{width:100%;height:48px;padding:0 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);-webkit-appearance:none;appearance:none}
 .chips button bdi{margin-right:8px;font-size:14px;font-weight:400;opacity:.7;font-variant-numeric:tabular-nums}
 .slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}

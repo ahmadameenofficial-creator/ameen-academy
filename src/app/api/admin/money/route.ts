@@ -6,7 +6,7 @@ import { callSheet } from "@/lib/sales/sheet";
 export const maxDuration = 60;
 
 // التفاصيل بيراجعها السكربت نفسه قبل ما يكتب
-const schema = z.object({ action: z.enum(["load", "prefs", "add", "sale", "edit", "remove"]) }).passthrough();
+const schema = z.object({ action: z.enum(["load", "prefs", "add", "sale", "edit", "remove", "move"]) }).passthrough();
 
 /** تطبيق «مصاريفي» بيكلم الشيت من هنا بحساب أحمد، من غير مفتاح على الموبايل */
 export async function POST(req: Request) {

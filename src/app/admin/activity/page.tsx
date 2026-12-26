@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { getOwnerId, requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { dateTime } from "@/lib/admin-format";
 import { Empty, PageHeader } from "@/components/admin/page-header";
@@ -28,13 +28,16 @@ const ACTIONS: Record<string, string> = {
   "sale.paid": "سجّل بيعة",
   "sale.pending": "سجّل بيعة مستنية الدفع",
   "sale.payment": "سجّل جزء من فلوس بيعة",
+  "sale.customer": "عدّل بيانات عميل",
   "sale.cancelled": "لغى بيعة مستنية الدفع",
   "email.direct": "بعت إيميل لأشخاص محددين",
 };
 
 export default async function AdminActivityPage() {
-  await requireAdmin("activity");
-  const logs = await prisma.auditLog.findMany({ where: { action: { notIn: ["email.template", "work.ask"] } }, orderBy: { createdAt: "desc" }, take: 150 });
+  const me = await requireAdmin("activity");
+  // بيانات عملاء أحمد متظهرش لأي أدمن تاني
+  const sales = me.id === (await getOwnerId()) ? [] : [{ action: { startsWith: "sale." } }];
+  const logs = await prisma.auditLog.findMany({ where: { action: { notIn: ["email.template", "work.ask"] }, NOT: sales }, orderBy: { createdAt: "desc" }, take: 150 });
   const people = await prisma.user.findMany({ where: { id: { in: [...new Set(logs.map((l) => l.userId))] } }, select: { id: true, name: true } });
   const names = new Map(people.map((p) => [p.id, p.name]));
   return (

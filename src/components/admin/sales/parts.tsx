@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IconBrandWhatsapp, IconCheck, IconCopy } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import { dial, handle, whatsapp } from "@/lib/sales/customers";
 
 /** يقبل الأرقام العربي: ٣٠٠ أو 300.5، ويرجّع قرش */
 export function piastres(text: string) {
@@ -21,6 +22,24 @@ export const soft = "inline-flex min-h-11 items-center justify-center gap-1.5 ro
 
 export function Label({ text, children }: { text: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1.5 block text-sm font-semibold">{text}</span>{children}</label>;
+}
+
+/** الرقم وتحته اليوزر، وجنب كل واحد زرار يفتح محادثته */
+export function Reach({ phone, user, onPhone, onUser }: { phone: string; user: string; onPhone: (v: string) => void; onUser: (v: string) => void }) {
+  const chat = (href: string, label: string) => href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="grid size-12 shrink-0 place-items-center rounded-2xl border border-border text-emerald-700 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconBrandWhatsapp size={22} aria-hidden /></a>;
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-2 text-sm text-muted-foreground">لازم تكتب الرقم أو اليوزر، واحد منهم كفاية</legend>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1"><Label text="الموبايل"><input type="tel" dir="ltr" autoComplete="off" maxLength={30} className={field} value={phone} onChange={(e) => onPhone(e.target.value)} /></Label></div>
+        {chat(dial(phone) && whatsapp(phone, ""), "افتح واتساب بالرقم")}
+      </div>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1"><Label text="يوزر واتساب"><input dir="ltr" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={80} className={field} value={user} onChange={(e) => onUser(e.target.value)} /></Label></div>
+        {chat(handle(user) && whatsapp("", "", user), "افتح واتساب باليوزر")}
+      </div>
+    </fieldset>
+  );
 }
 
 export function Choices({ title, options, value, onPick }: { title: string; options: readonly string[]; value: string; onPick: (v: string) => void }) {

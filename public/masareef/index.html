@@ -50,6 +50,7 @@
   <nav class="dock" aria-label="تسجيل حركة">
     <button data-add="out">مصروف</button>
     <button data-add="in">دخل</button>
+    <button data-add="move" id="add-move">تحويل</button>
     <a href="/admin/sales">بيع</a>
   </nav>
 </div>
@@ -62,6 +63,9 @@
     <fieldset id="usual-box"><legend>المعتاد</legend><div id="usual" class="chips slide"></div></fieldset>
     <fieldset id="cats-box"><legend>القسم</legend><div id="cats" class="chips"></div></fieldset>
     <fieldset><legend id="wallet-title"></legend><div id="wallets" class="chips"></div></fieldset>
+    <fieldset id="to-box"><legend>لمحفظة</legend><div id="to" class="chips"></div></fieldset>
+    <label id="fee-box" class="field"><span>رسوم التحويل (لو فيه)</span><input id="fee" inputmode="decimal" autocomplete="off" maxlength="8"></label>
+    <p id="after" class="hint after" role="status"></p>
     <label class="field"><span>ملاحظة (اختياري)</span><input id="note" maxlength="200" autocomplete="off"></label>
     <fieldset><legend>امتى</legend><div id="days" class="chips"></div></fieldset>
     <div id="when" class="row">

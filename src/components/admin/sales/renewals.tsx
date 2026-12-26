@@ -42,7 +42,7 @@ export function Renewals({ list, onRenew }: { list: Renewal[]; onRenew: (r: Rene
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => onRenew(r)} className={cn(soft, "border-brand-500 bg-brand-500 text-white hover:bg-brand-600")}>جدّد</button>
-                    <Message href={whatsapp(r.customer.phone, text)} text={text} label="فكّره" onSend={() => mark(id)} />
+                    <Message href={whatsapp(r.customer.phone, text, r.customer.user)} text={text} label="فكّره" onSend={() => mark(id)} />
                     {sent.includes(id) && <span className="inline-flex items-center gap-1 text-sm text-emerald-700"><IconCheck size={16} aria-hidden />فكّرته</span>}
                   </div>
                 </li>

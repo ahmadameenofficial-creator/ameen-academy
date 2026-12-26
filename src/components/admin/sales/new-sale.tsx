@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconClipboard, IconLoader2 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { betterEmail, family, latest, left, match, owing, prices, readContact, waitingInSheet, type Customer, type Period } from "@/lib/sales/customers";
+import { betterEmail, family, latest, left, match, owing, prices, reachError, readContact, waitingInSheet, type Customer, type Period } from "@/lib/sales/customers";
 import { addMonths, BUNDLE, cairoDay, hasTerms, METHODS, ONCE, OTHER, packInfo, packOf, partsOf, PRODUCTS, TERMS, type SaleRow, type SheetSub } from "@/lib/sales/shared";
 import { Sale } from "./history";
-import { Choices, day, field, Label, main, money, piastres, soft, Tick } from "./parts";
+import { Choices, day, field, Label, main, money, piastres, Reach, soft, Tick } from "./parts";
 import { DuePick, type Act } from "./payment";
 
 const PREFS = "ameen.sale";
@@ -25,9 +25,10 @@ interface Props {
   busyAct: boolean;
   act: Act;
   onSaved: (id: string) => void;
+  onEdit?: (email: string) => void;
 }
 
-export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act, onSaved }: Props) {
+export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act, onSaved, onEdit }: Props) {
   const again = start?.period && partsOf(start.period.pack);
   const [form, setForm] = useState({ ...empty, email: start?.customer.email ?? "", phone: start?.customer.phone ?? "", whatsapp: start?.customer.user ?? "" });
   const [product, setProduct] = useState("");
@@ -120,6 +121,8 @@ export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act
   async function save(confirmed = false) {
     if (sending.current || known) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("اكتب إيميل العميل صح");
+    const reach = reachError(form.phone, form.whatsapp);
+    if (reach) return setError(reach);
     if (!product) return setError("اختار بتبيع إيه");
     if (product === OTHER && custom.trim().length < 2) return setError("اكتب اسم الخدمة");
     if (timed && !term) return setError("اختار المدة");
@@ -168,7 +171,7 @@ export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act
           </ul>
         )}
         {fixed && <button type="button" onClick={() => setForm((f) => ({ ...f, email: fixed }))} className={cn(soft, "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100")}>تقصد <bdi>{fixed}</bdi>؟</button>}
-        {customer && !known && <p className="text-sm text-muted-foreground">عميل قديم{customer.name && ` (${customer.name})`}{live.length > 0 ? `، عنده ${live.map((p) => `${p.product} لحد ${day(p.end)}`).join(" و")}.` : "، مفيش عنده اشتراك شغال."}</p>}
+        {customer && !known && <p className="text-sm text-muted-foreground">عميل قديم{customer.name && ` (${customer.name})`}{live.length > 0 ? `، عنده ${live.map((p) => `${p.product} لحد ${day(p.end)}`).join(" و")}.` : "، مفيش عنده اشتراك شغال."}{onEdit && <>{" "}<button type="button" onClick={() => onEdit(email)} className="-my-2 min-h-11 font-semibold text-brand-700 underline underline-offset-4">عدّل بياناته</button></>}</p>}
         {known && (
           <div className="rounded-2xl border border-amber-300 px-4 pt-4" onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
             <p role="status" className="font-bold">ده متسجل عندك وباقي عليه {money(open.reduce((n, s) => n + left(s), 0))} جنيه</p>
@@ -182,7 +185,7 @@ export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act
             {pack !== byHand.pack && packInfo(byHand.pack) && <button type="button" onClick={() => { const p = partsOf(byHand.pack), listed = PRODUCTS.includes(p.product); choose(listed ? p.product : OTHER, p.term); if (!listed) { setCustom(p.product); setTerm(p.term); } }} className={soft}>اختار الباقة دي</button>}
           </div>
         )}
-        <div hidden={known}><Label text="الموبايل (اختياري، عشان واتساب)"><input type="tel" dir="ltr" autoComplete="off" maxLength={30} className={field} value={form.phone} onChange={set("phone")} /></Label></div>
+        <div hidden={known}><Reach phone={form.phone} user={form.whatsapp} onPhone={(phone) => { setForm((f) => ({ ...f, phone })); setError(""); }} onUser={(whatsapp) => { setForm((f) => ({ ...f, whatsapp })); setError(""); }} /></div>
       </div>
 
       <div hidden={known} className="space-y-4">
@@ -230,12 +233,11 @@ export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act
       <details hidden={known} className="rounded-2xl border border-border px-4 [&[open]]:pb-4">
         <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">تفاصيل أكتر</summary>
         <div className="space-y-4">
-          <Label text="يوزر واتساب"><input dir="ltr" autoComplete="off" autoCapitalize="none" maxLength={80} className={field} value={form.whatsapp} onChange={set("whatsapp")} /></Label>
           <Label text="ملاحظات"><input autoComplete="off" maxLength={300} className={field} value={form.notes} onChange={set("notes")} /></Label>
         </div>
       </details>
 
-      <div hidden={known} className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-border bg-background px-4 py-3 lg:bottom-0">
+      <div data-save-bar hidden={known} className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-border bg-background px-4 py-3 lg:bottom-0">
         <p role="alert" className="text-sm font-semibold text-destructive empty:hidden">{error}</p>
         {ask ? (
           <>

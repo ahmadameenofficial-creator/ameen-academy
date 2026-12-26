@@ -5,8 +5,8 @@ import { protectPdf } from "@/lib/pdf-protect";
 import { loadBook } from "./book";
 import { saleEmail } from "./email";
 import { claimSales, enroll, findCourse } from "./claim";
-import { callSheet } from "./sheet";
-import { addMonths, cairoClock, cairoDay, packInfo, type SaleRow, type Step, type StepState } from "./shared";
+import { callSheet, type SheetReply } from "./sheet";
+import { addMonths, cairoClock, cairoDay, packInfo, type SaleRow, type SheetData, type Step, type StepState } from "./shared";
 
 const FROM = process.env.EMAIL_FROM || "Ameen Academy <noreply@ameen.academy>";
 const STALE_MS = 2 * 60_000; // السيرفر بيقف بعد دقيقة، فاللي عدّى دقيقتين وقف في النص
@@ -206,7 +206,8 @@ async function sendSaleEmail(id: string) {
       html: renderCampaignHtml(content, null),
       attachments: book ? [{ filename: "صمم-كالمحترفين.pdf", content: (await protectPdf(book, sale.email)).toString("base64") }] : undefined,
     },
-    { idempotencyKey: `sale/${id}` },
+    // الإيميل اتصلّح = رسالة جديدة
+    { idempotencyKey: `sale/${id}/${sale.email}` },
   );
   // نفس المفتاح بمحتوى مختلف = الرسالة الأولى Resend استلمها فعلاً
   if (error && error.name !== "invalid_idempotent_request") {
@@ -256,9 +257,11 @@ async function writeSheet(id: string) {
 }
 /** قراية بس من شيت الاشتراكات */
 export async function readSubs() {
-  const out = await callSheet({ action: "subs" }, 50_000);
-  return out?.ok && out.subs ? { subs: out.subs, test: out.mode === "test" } : null;
+  const at = new Date();
+  return sheetData(await callSheet({ action: "subs" }, 50_000), at);
 }
+export const sheetData = (out: SheetReply | null, at: Date): SheetData | null =>
+  out?.ok && out.subs ? { subs: out.subs, loose: out.loose ?? [], clients: out.clients ?? null, test: out.mode === "test", at: at.toISOString() } : null;
 export const DUP_IN_SHEET = "نفس الإيميل متسجل في الشيت من يوم أو أقل";
 
 export async function listSales(): Promise<SaleRow[]> {
@@ -272,7 +275,7 @@ export async function listSales(): Promise<SaleRow[]> {
       (state === "todo" || state === "running") && s.updatedAt.getTime() < old ? { state: "failed" as const, error: "وقفت في النص. جرّب تاني." } : { state: state as StepState, error };
     return {
       id: s.id, email: s.email, phone: s.phone, whatsapp: s.whatsapp, pack: s.pack, amount: s.amount, method: s.method,
-      wantBook: s.wantBook, wantCourse: s.wantCourse, paid: s.status === "PAID", received: receivedOf(s), dueOn: day(s.dueOn), early: s.early, cancelled: s.status === "CANCELLED", createdAt: s.createdAt.toISOString(), endsOn: day(s.endsOn),
+      wantBook: s.wantBook, wantCourse: s.wantCourse, paid: s.status === "PAID", received: receivedOf(s), dueOn: day(s.dueOn), early: s.early, cancelled: s.status === "CANCELLED", createdAt: s.createdAt.toISOString(), updatedAt: s.updatedAt.toISOString(), parts: s.payments.length, endsOn: day(s.endsOn),
       steps: { course: one(s.courseStep, s.courseError), email: one(s.emailStep, s.emailError), sheet: one(s.sheetStep, s.sheetError) },
     };
   });

@@ -1,6 +1,6 @@
-import type { SheetSub } from "./shared";
+import type { SheetClient, SheetSub } from "./shared";
 
-export interface SheetReply { ok: boolean; error?: string; detail?: string; mode?: string; subs?: SheetSub[] }
+export interface SheetReply { ok: boolean; error?: string; detail?: string; mode?: string; subs?: SheetSub[]; loose?: SheetSub[]; clients?: SheetClient[]; income?: "done" | "none" | "" }
 
 /** بيكلم الشيت من السيرفر، فالمفتاح مبيوصلش لأي جهاز. null = مردش */
 export async function callSheet(body: Record<string, unknown>, timeout = 25_000): Promise<SheetReply | null> {

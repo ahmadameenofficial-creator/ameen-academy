@@ -19,7 +19,7 @@
   }
   function totals(list) {
     const r = { in: 0, out: 0 };
-    for (const x of list) r[x.t] += x.a;
+    for (const x of list) if (x.t in r) r[x.t] += x.a; // التحويل بين المحافظ مش دخل ولا مصروف
     return { ...r, net: r.in - r.out };
   }
   const inPeriod = (list, prefix) => list.filter((x) => x.d.startsWith(prefix));
@@ -86,8 +86,23 @@
   const plain = (s) => latin(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
   function search(items, text) {
     const words = plain(text).split(/\s+/).filter(Boolean);
-    return items.filter((x) => { const s = plain([x.n, x.c, x.w, x.a / 100].join(" ")); return words.every((w) => s.includes(w)); });
+    return items.filter((x) => { const s = plain([x.n, x.c, x.w, x.to && `${x.to} تحويل`, x.a / 100].join(" ")); return words.every((w) => s.includes(w)); });
   }
-  root.Core = { parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, usual, search };
+  /** البيع = دخل ملاحظته فيها إيميل أو موبايل العميل. قصاده اللي اتصرف على الإعلانات */
+  function business(list) {
+    const sales = list.filter((x) => x.t === "in" && /@|1\d{9}/.test(latin(x.n || "").replace(/[\s-]/g, "")));
+    const ads = sumA(list.filter((x) => x.t === "out" && x.c === "إعلانات")), sold = sumA(sales);
+    return { count: sales.length, sold, ads, left: sold - ads };
+  }
+  /** الأرصدة بعد اللي لسه موصلش للشيت */
+  function balances(list, items) {
+    const extra = {}, add = (w, v) => (extra[w] = (extra[w] || 0) + v);
+    for (const x of items) {
+      add(x.w, x.t === "in" ? x.a : -x.a - (x.fee || 0));
+      if (x.t === "move") add(x.to, x.a);
+    }
+    return list.map(([w, v]) => [w, v + (extra[w] || 0)]);
+  }
+  root.Core = { balances, business, parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, usual, search };
   if (typeof module !== "undefined") module.exports = root.Core;
 })(typeof window === "undefined" ? globalThis : window);
