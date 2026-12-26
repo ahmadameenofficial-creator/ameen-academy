@@ -55,27 +55,37 @@
   /** للخانة الصغيرة: 12,500 تبقى 12.5k */
   const short = (v) => (v >= 1e6 ? `${(v / 1e5).toFixed(v < 1e7 ? 1 : 0).replace(/\.0$/, "")}k` : Math.round(v / 100).toLocaleString("en-US"));
   const sumA = (list) => list.reduce((s, x) => s + x.a, 0);
-  /**
-   * خطة الشهر الحالي: الالتزام بيتعرف إنه اتدفع من مصروف في الشيت ملاحظته نفس اسم الالتزام.
-   * المصروف اليومي = اللي فاضل من السقف مقسوم على الأيام الباقية، والالتزامات برّه السقف.
-   */
-  function plan(p, items, today) {
+  /** الأقسام دي التزامات، فهي برّه سقف المصروف */
+  const FIXED = ["دين", "مصاريف ثابتة شهرية"];
+  /** المصروف اليومي = اللي فاضل من السقف مقسوم على الأيام الباقية */
+  function plan(limit, items, today) {
     const m = today.slice(0, 7), [y, mo] = m.split("-").map(Number), days = new Date(y, mo, 0).getDate();
-    const out = items.filter((x) => x.t === "out" && x.d.startsWith(m)), name = (x) => String(x.n || "").trim();
-    const bills = p.bills.filter((b) => !b.until || b.until >= m).map((b) => {
-      const [uy, um] = (b.until || m).split("-").map(Number);
-      return { ...b, due: `${m}-${pad(Math.min(b.day, days))}`, left: Math.max(0, b.a - sumA(out.filter((x) => name(x) === b.name))), months: b.until ? (uy - y) * 12 + um - mo + 1 : 0 };
-    }).sort((q, r) => q.due.localeCompare(r.due));
-    const free = out.filter((x) => !p.bills.some((b) => b.name === name(x)));
+    const free = items.filter((x) => x.t === "out" && x.d.startsWith(m) && !FIXED.includes(x.c));
     const before = sumA(free.filter((x) => x.d < today)), now = sumA(free.filter((x) => x.d === today));
-    const share = Math.max(0, Math.floor((p.limit - before) / (days - Number(today.slice(8)) + 1) / 100) * 100);
-    return { bills, owed: sumA(bills.map((b) => ({ a: b.left }))), spent: sumA(free), today: share - now, share };
+    const share = Math.max(0, Math.floor((limit - before) / (days - Number(today.slice(8)) + 1) / 100) * 100);
+    return { spent: sumA(free), today: share - now, share };
+  }
+  const inMonth = (m, day) => { const [y, mo] = m.split("-").map(Number); return `${m}-${pad(Math.min(day, new Date(y, mo, 0).getDate()))}`; };
+  /**
+   * التزامات الشيت ناقص اللي اتدفع ولسه موصلوش. الأقرب ميعاد الأول، وبعده اللي من غير ميعاد.
+   * renew = شهر جديد بدأ وقسطه لسه متزودش على المتبقي. الصفوف القديمة محسوبة لحد ديسمبر 2026.
+   */
+  function dues(list, queue, today) {
+    const m = today.slice(0, 7);
+    return list.map((d) => {
+      const wait = sumA(queue.filter((q) => !q.err && q.due && q.due.name === d.name && q.due.kind === d.kind).map((q) => q.item));
+      const monthly = d.repeat === "شهري", last = d.last || "2026-12";
+      let when = d.date;
+      if (d.day && monthly) when = inMonth(shiftMonth(last, d.status === "مؤجل" ? 1 : 0), d.day);
+      else if (d.day) { when = inMonth(m, d.day); if (when < today) when = inMonth(shiftMonth(m, 1), d.day); }
+      return { ...d, left: Math.max(0, d.left - wait), when, renew: monthly && m > last ? (d.last ? shiftMonth(last, 1) : m) : "" };
+    }).sort((p, q) => (p.when || "9").localeCompare(q.when || "9") || p.left - q.left);
   }
   /** المصاريف اللي اتكررت بنفس المبلغ والقسم والمحفظة في آخر شهرين */
-  function usual(items, today, skip = []) {
+  function usual(items, today) {
     const since = plusDays(today, -60), seen = new Map();
     for (const x of items) {
-      if (x.t !== "out" || x.d < since || skip.includes(x.n)) continue;
+      if (x.t !== "out" || x.d < since || x.due) continue;
       const k = [x.a, x.c, x.w, x.n].join("|"), o = seen.get(k) || { a: x.a, c: x.c, w: x.w, n: x.n, times: 0 };
       o.times++;
       seen.set(k, o);
@@ -103,6 +113,6 @@
     }
     return list.map(([w, v]) => [w, v + (extra[w] || 0)]);
   }
-  root.Core = { balances, business, parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, usual, search };
+  root.Core = { balances, business, parseAmount, money, signed, dayKey, shiftMonth, totals, inPeriod, byDay, byCategory, week, monthGrid, short, clock, plan, dues, usual, search };
   if (typeof module !== "undefined") module.exports = root.Core;
 })(typeof window === "undefined" ? globalThis : window);

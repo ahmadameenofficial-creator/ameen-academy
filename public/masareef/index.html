@@ -34,15 +34,17 @@
         <div><dt>الصافي</dt><dd id="net"></dd></div>
         <div id="today-box"><dt>خرج النهارده</dt><dd id="today"></dd></div>
       </dl>
+      <button type="button" id="limit-open" class="link" hidden></button>
     </section>
     <button id="status" class="status" hidden></button>
     <div id="install" class="card install" hidden><p id="install-text"></p><button id="install-go" class="pill" hidden>نزّل</button></div>
-    <section id="bills-box" class="bills" aria-label="التزامات الشهر" hidden></section>
+    <section id="bills-box" class="bills" aria-label="الالتزامات" hidden></section>
     <section id="wallets-box" hidden><h2 class="title">معاك دلوقتي</h2><div id="balances" class="balances"></div></section>
     <div class="seg" role="group" aria-label="العرض">
       <button data-view="cal" aria-pressed="true">الكالندر</button>
       <button data-view="list" aria-pressed="false">الحركة</button>
       <button data-view="report" aria-pressed="false">راحت فين؟</button>
+      <button data-view="dues" id="seg-dues" aria-pressed="false">عليك</button>
     </div>
     <label id="find" class="find" hidden><span class="sr">دوّر في الحركة</span><input id="search" type="search" placeholder="دوّر: أكل، أوبر، 250" autocomplete="off"></label>
     <div id="view"></div>
@@ -60,7 +62,7 @@
     <div class="sheet-head"><h2 id="sheet-title"></h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
     <label class="amount"><span class="sr">المبلغ بالجنيه</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="12"><span>جنيه</span></label>
     <p id="error" class="error" role="alert"></p>
-    <fieldset id="usual-box"><legend>المعتاد</legend><div id="usual" class="chips slide"></div></fieldset>
+    <fieldset id="usual-box"><legend id="usual-title"></legend><div id="usual" class="chips slide"></div></fieldset>
     <fieldset id="cats-box"><legend>القسم</legend><div id="cats" class="chips"></div></fieldset>
     <fieldset><legend id="wallet-title"></legend><div id="wallets" class="chips"></div></fieldset>
     <fieldset id="to-box"><legend>لمحفظة</legend><div id="to" class="chips"></div></fieldset>
@@ -80,12 +82,8 @@
   <form id="plan-form" novalidate>
     <div class="sheet-head"><h2 id="plan-title">خطة الشهر</h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
     <p id="plan-error" class="error" role="alert"></p>
-    <label class="field"><span>أقصى مصروف في الشهر، من غير الالتزامات</span><input id="limit" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="اكتب المبلغ"></label>
-    <p class="hint">بنقسم اللي فاضل منه على باقي أيام الشهر، ونقولك تقدر تصرف كام النهارده.</p>
-    <h3>الالتزامات</h3>
-    <p class="hint">قسط أو إيجار أو نت، أي حاجة بتتدفع كل شهر.</p>
-    <div id="plan-bills" class="panel"></div>
-    <button type="button" id="bill-add" class="ghost wide">زوّد التزام</button>
+    <label class="field"><span>أقصى مصروف في الشهر</span><input id="limit" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="اكتب المبلغ"></label>
+    <p class="hint">بنقسم اللي فاضل منه على باقي أيام الشهر، ونقولك تقدر تصرف كام النهارده. قسم «دين» و«مصاريف ثابتة شهرية» برّه السقف.</p>
     <div class="actions stick"><button type="submit" id="plan-save" class="pill">احفظ</button></div>
   </form>
 </dialog>
@@ -95,14 +93,14 @@
     <div class="sheet-head"><h2 id="bill-title"></h2><button type="button" class="icon" data-close aria-label="اقفل"><svg><use href="#i-x"/></svg></button></div>
     <p id="bill-error" class="error" role="alert"></p>
     <label class="field"><span>الاسم</span><input id="bill-name" maxlength="40" autocomplete="off" placeholder="مثلاً: النت"></label>
+    <fieldset><legend>بيتدفع إزاي</legend><div id="bill-repeat" class="chips"></div></fieldset>
     <div class="row">
-      <label class="field"><span>المبلغ</span><input id="bill-amount" inputmode="decimal" autocomplete="off" maxlength="12"></label>
-      <label class="field"><span>يوم كام في الشهر</span><input id="bill-day" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+      <label class="field"><span id="bill-amount-title"></span><input id="bill-amount" inputmode="decimal" autocomplete="off" maxlength="12"></label>
+      <label class="field"><span>لسه عليك منه</span><input id="bill-left" inputmode="decimal" autocomplete="off" maxlength="12"></label>
     </div>
-    <label class="field"><span>آخر شهر (سيبه فاضي لو مستمر)</span><input id="bill-until" type="month"></label>
-    <fieldset><legend>القسم</legend><div id="bill-cats" class="chips"></div></fieldset>
-    <fieldset><legend>بيتدفع من</legend><div id="bill-wallets" class="chips"></div></fieldset>
-    <div class="actions stick"><button type="submit" id="bill-save" class="pill">احفظ</button><button type="button" id="bill-remove" class="ghost">امسح</button></div>
+    <label class="field"><span>يوم كام في الشهر (لو ليه ميعاد)</span><input id="bill-day" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+    <p id="bill-note" class="hint note"></p>
+    <div class="actions stick"><button type="submit" id="bill-save" class="pill">احفظ</button></div>
   </form>
 </dialog>
 

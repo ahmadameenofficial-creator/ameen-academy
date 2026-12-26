@@ -42,8 +42,8 @@ dd{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .balances span{display:block;font-size:14px;color:var(--soft)}
 .balances b{font-size:18px;font-variant-numeric:tabular-nums}
 .balances .minus b{color:var(--bad)}
-.seg{display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:16px;padding:3px;margin:4px 0 8px;background:var(--fill)}
-.seg button{min-height:42px;border-radius:13px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(3,auto);grid-auto-flow:column;border-radius:16px;padding:3px;margin:4px 0 8px;background:var(--fill)}
+.seg button{min-height:42px;padding:0 4px;white-space:nowrap;border-radius:13px;color:var(--soft)}
 .seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(29,29,31,.12)}
 
 .day{display:flex;justify-content:space-between;padding:16px 6px 8px;font-size:15px;color:var(--soft)}
@@ -131,6 +131,7 @@ legend,.field span{font-size:15px;color:var(--soft);margin-bottom:6px}
 .strong,.install strong{font-weight:700;color:var(--ink)}
 .install strong{display:block}
 .link{color:var(--tint);font-weight:700;min-height:44px;padding:0 6px}
+.hero .link{padding:0;font-size:15px;text-align:start}
 .chips .link{border-color:transparent;background:none}
 .bill{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0}
 .bill+.bill{border-top:1px solid var(--line)}
@@ -139,6 +140,20 @@ legend,.field span{font-size:15px;color:var(--soft);margin-bottom:6px}
 .bill small{color:var(--soft);font-size:14px}
 .bill small.bad{color:var(--bad)}
 .bill small.wait{color:var(--tint)}
+.bill .bar{margin:0;padding:0}
+.bill .track{height:6px;margin-top:8px;border-radius:3px;background:var(--fill);overflow:hidden}
+.bill .track i{display:block;height:100%;border-radius:3px;background:var(--in)}
+.bill .name{flex:1;min-width:0;padding:6px 0;text-align:start;min-height:52px}
+.dues .title,.dues .hint{padding-inline:6px}
+.dues .title{padding-top:14px}
+.owe{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px}
+.owe strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.owe small{display:block;font-size:14px;color:var(--soft)}
+.owe .pill{flex:none;min-height:44px;padding:0 22px}
+.renew{width:100%;min-height:44px;margin:0 0 12px;border-radius:16px;background:#efe8f5;color:var(--tint);font-weight:700;font-size:15px}
+.dues summary{min-height:44px;padding:12px 6px;color:var(--soft);cursor:pointer}
+dialog .note{overflow-wrap:anywhere;unicode-bidi:plaintext}
+.note:empty{display:none}
 .mini{min-height:44px;padding:0 18px;border-radius:22px;font-weight:700}
 .hint{font-size:14px;color:var(--soft);padding:6px 6px 0}
 dialog .hint{padding:0 0 12px}
