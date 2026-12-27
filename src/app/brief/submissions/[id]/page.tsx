@@ -18,6 +18,7 @@ import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getInitials, formatDate } from "@/lib/utils";
+import { fitTitle } from "@/lib/seo";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
 import { getAhmedReviews } from "@/lib/brief/ahmed-review";
 import { listWorkComments } from "@/lib/brief/work-comments";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!sub) return { title: "حل غير موجود | منصة البريف" };
   const title = `حل ${sub.user.name ?? "مصمم"} لبريف ${sub.brief.title}`;
   return {
-    title: `${title} | منصة البريف`,
+    title: fitTitle(title),
     description: `شوف حل التصميم ده على منصة البريف من أكاديمية أمين.`,
     alternates: { canonical: `/brief/submissions/${id}` },
     openGraph: { type: "article", title, url: `/brief/submissions/${id}`, siteName: "أكاديمية أمين" },
@@ -99,6 +100,10 @@ export default async function SubmissionDetailPage({ params }: Props) {
           <IconArrowRight size={16} />
           رجوع لبريف: {sub.brief.title}
         </Link>
+
+        <h1 className="mb-6 break-words text-xl font-bold leading-snug text-foreground sm:text-2xl">
+          حل {designerName} لبريف {sub.brief.title}
+        </h1>
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           {/* صورة الحل */}
