@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
+
+// صفحات الدخول والتسجيل مالهاش مكان في نتايج البحث
+export const metadata: Metadata = { robots: { index: false, follow: true } };
+
 export default function AuthLayout({
   children,
 }: {

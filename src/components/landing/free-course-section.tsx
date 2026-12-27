@@ -6,7 +6,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 
 const points = [
   "تفهم يعني إيه تصميم بجد",
-  "تعرف ازاي تبقى مصمم في 2026",
+  "تعرف ازاي تبقى مصمم في 2027",
   "يحطك على الطريق الصح من أول يوم",
 ];
 
@@ -37,7 +37,7 @@ export function FreeCourseSection() {
               </h2>
 
               <p className="mt-4 text-balance leading-relaxed text-muted-foreground">
-                كراش كورس هيخليك تفهم يعني إيه تصميم وازاي تبقى مصمم في 2026.
+                كراش كورس هيخليك تفهم يعني إيه تصميم وازاي تبقى مصمم في 2027.
                 هدفه يساعدك بجد — مش هزار ومش تسويق. خده دلوقتي وانت تقرر بعدها.
               </p>
 

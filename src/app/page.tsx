@@ -10,7 +10,7 @@ import { StudentReviews } from "@/components/shared/student-reviews";
 import { StickyCta } from "@/components/landing/sticky-cta";
 
 export const metadata: Metadata = {
-  title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2026",
+  title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2027",
   description:
     "أكاديمية أمين — اتعلم المهارات اللي السوق محتاجها: تصميم جرافيك، ذكاء اصطناعي، فريلانس. كورسات عملية بالعربي من الصفر للاحتراف مع شهادة إتمام ووصول مدى الحياة.",
   alternates: {

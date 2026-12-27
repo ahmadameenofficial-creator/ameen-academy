@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 // ============ Metadata ============
 export const metadata: Metadata = {
   title: {
-    default: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2026",
+    default: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2027",
     template: `%s | ${SITE_CONFIG.nameAr}`,
   },
   description:
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ar_EG",
     url: SITE_CONFIG.url,
-    title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2026",
+    title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2027",
     description:
       "اتعلم تصميم، AI، فريلانس، ومهارات مطلوبة في السوق. كورسات عملية بالعربي من الصفر للاحتراف.",
     siteName: "أكاديمية أمين",
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2026",
+    title: "أكاديمية أمين | اتعلم المهارات اللي هتجيبلك فلوس في 2027",
     description:
       "كورسات تصميم، AI، فريلانس بالعربي. من الصفر للاحتراف مع شهادة إتمام.",
     images: ["/opengraph-image.png"],

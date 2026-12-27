@@ -16,6 +16,7 @@ import { alignDiscount } from "@/lib/brief/discount";
 import { INDEXABLE_BRIEF } from "@/lib/brief/indexing";
 import { BRIEF_TYPE_LABELS } from "@/lib/brief/constants";
 import type { GeneratedBrief } from "@/lib/brief/engine";
+import { fitTitle } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const description = brief.scenario.slice(0, 160);
   return {
-    title: `${brief.title} — بريف ${BRIEF_TYPE_LABELS[brief.type]}`,
+    title: fitTitle(`${brief.title} — بريف ${BRIEF_TYPE_LABELS[brief.type]}`),
     description,
     alternates: { canonical: `/brief/${slug}` },
     ...(indexable ? {} : { robots: { index: false, follow: true } }),
@@ -108,7 +109,11 @@ export default async function BriefDetailPage({ params }: Props) {
     }) as unknown as GeneratedBrief["details"]),
   };
 
-  const [reviews, ownerId] = await Promise.all([getAhmedReviews(brief.submissions), getOwnerId()]);
+  const [reviews, ownerId, related] = await Promise.all([
+    getAhmedReviews(brief.submissions),
+    getOwnerId(),
+    getRelatedBriefs(brief.type, brief.createdAt),
+  ]);
   const submissions: SubmissionView[] = brief.submissions.map((s) => ({
     id: s.id,
     imageUrl: s.imageUrl,
@@ -137,7 +142,7 @@ export default async function BriefDetailPage({ params }: Props) {
           <BriefPrintButton className="no-print shrink-0" />
         </div>
 
-        <BriefDisplay brief={generated} />
+        <BriefDisplay brief={generated} titleAs="h1" />
 
         {/* CTA الأكاديمية — ذكي حسب نوع البريف */}
         <AcademyCta type={brief.type} />
@@ -145,10 +150,42 @@ export default async function BriefDetailPage({ params }: Props) {
         <div className="mt-10">
           <BriefSolveSection briefId={brief.id} submissions={submissions} />
         </div>
+
+        {related.length > 0 && (
+          <nav aria-label="بريفات تانية" className="no-print mt-10">
+            <h2 className="mb-3 text-lg font-bold text-foreground">بريفات تانية تتدرّب عليها</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {related.map((item) => (
+                <li key={item.slug}>
+                  <Link
+                    href={`/brief/${encodeURIComponent(item.slug)}`}
+                    prefetch={false}
+                    className="block h-full rounded-xl border border-border bg-card p-4 text-sm font-semibold text-foreground transition-colors hover:border-brand-300"
+                  >
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </main>
       <Footer />
     </>
   );
+}
+
+/** 4 بريفات أقدم من نفس النوع (ولو خلصوا نلف على الأحدث)، عشان كل بريف يبقى ليه لينك */
+async function getRelatedBriefs(type: BriefType, createdAt: Date) {
+  const find = (range: { lt: Date } | { gt: Date }, take: number) =>
+    prisma.brief.findMany({
+      where: { AND: [INDEXABLE_BRIEF, { type, createdAt: range }] },
+      orderBy: { createdAt: "desc" },
+      take,
+      select: { slug: true, title: true },
+    });
+  const older = await find({ lt: createdAt }, 4);
+  return older.length < 4 ? [...older, ...(await find({ gt: createdAt }, 4 - older.length))] : older;
 }
 
 // نص CTA حسب نوع البريف — يربط المصمم بكورسات الأكاديمية

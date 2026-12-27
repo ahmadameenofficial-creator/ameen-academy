@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 const outcomes = [
   {
     icon: IconEye,
-    text: "تفهم يعني إيه تصميم جرافيك فعلاً في 2026",
+    text: "تفهم يعني إيه تصميم جرافيك فعلاً في 2027",
   },
   {
     icon: IconSparkles,
@@ -98,14 +98,14 @@ export default async function FreeCoursePage() {
 
             <div>
               <p className="mt-2 text-2xl sm:text-3xl md:text-4xl font-bold text-gradient-brand leading-[1.45] pb-1">
-                خريطة طريق 2026 — ببلاش
+                خريطة طريق 2027 — ببلاش
               </p>
             </div>
 
             {/* Subtitle */}
             <div>
               <p className="mx-auto mt-5 max-w-xl text-balance text-base md:text-lg leading-[1.8] text-muted-foreground">
-                33 درس قصير هيفهّموك يعني إيه تصميم في 2026، إزاي AI غيّر اللعبة،
+                33 درس قصير هيفهّموك يعني إيه تصميم في 2027، إزاي AI غيّر اللعبة،
                 وإزاي تبدأ تكسب فعلاً.
               </p>
             </div>

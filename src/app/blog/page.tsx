@@ -10,19 +10,29 @@ import { FreeCourseCta } from "@/components/blog/free-course-cta";
 import { BLOG_TOPICS } from "@/lib/blog-topics";
 import { getBlogFeedPage } from "@/lib/db/blog-feed.db";
 
-export const metadata: Metadata = {
-  title: "اتعلم جرافيك من الصفر | مدونة التصميم والذكاء الاصطناعي",
-  description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس مجاني من الصفر.",
-  alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
-  openGraph: {
-    title: "مدونة أكاديمية أمين",
-    description: "تحديثات الأدوات وتجارب تصميم تقدر تطبقها.",
-    type: "website",
-    images: ["/opengraph-image.png"],
-  },
-};
-
 type Query = { topic?: string | string[]; after?: string | string[] };
+
+function readQuery(query: Query) {
+  const topic = BLOG_TOPICS.find(({ key }) => key === query.topic);
+  const cursor = typeof query.after === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(query.after) ? query.after : null;
+  return { topic: topic?.key ?? "", label: topic?.label, cursor };
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }): Promise<Metadata> {
+  const { topic, label, cursor } = readQuery(await searchParams);
+  const base = label ? `مقالات ${label}` : "اتعلم جرافيك من الصفر | مدونة التصميم والذكاء الاصطناعي";
+  return {
+    title: cursor ? `${label ? base : "مدونة التصميم"} — مقالات أقدم` : base,
+    description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس مجاني من الصفر.",
+    alternates: { canonical: feedUrl(topic, cursor ?? undefined), types: { "application/rss+xml": "/blog/rss.xml" } },
+    openGraph: {
+      title: "مدونة أكاديمية أمين",
+      description: "تحديثات الأدوات وتجارب تصميم تقدر تطبقها.",
+      type: "website",
+      images: ["/opengraph-image.png"],
+    },
+  };
+}
 
 function feedUrl(topic: string, after?: string) {
   const params = new URLSearchParams();
@@ -34,9 +44,7 @@ function feedUrl(topic: string, after?: string) {
 const dateFormat = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" });
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const query = await searchParams;
-  const topic = BLOG_TOPICS.find(({ key }) => key === query.topic)?.key ?? "";
-  const cursor = typeof query.after === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(query.after) ? query.after : null;
+  const { topic, cursor } = readQuery(await searchParams);
   const { posts, next, invalidCursor } = await getBlogFeedPage(topic, cursor);
 
   return (

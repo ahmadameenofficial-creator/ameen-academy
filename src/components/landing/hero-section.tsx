@@ -28,14 +28,14 @@ export function HeroSection() {
             {/* Badge */}
             <div className="inline-flex animate-fade-in items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm font-medium text-brand-700">
               <IconSparkles className="size-4" />
-              <span>كورس 2026 المجاني متاح دلوقتي</span>
+              <span>كورس 2027 المجاني متاح دلوقتي</span>
             </div>
 
             {/* Heading */}
             <h1 className="mt-6 animate-fade-up text-balance text-3xl font-bold leading-[1.35] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               اتعلّم المهارات اللي{" "}
               <span className="text-gradient-brand inline-block pb-1">هتجيبلك فلوس</span>{" "}
-              في 2026
+              في 2027
             </h1>
 
             {/* Subheading */}

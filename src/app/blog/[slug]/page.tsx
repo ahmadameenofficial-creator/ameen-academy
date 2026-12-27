@@ -11,6 +11,7 @@ import { BreadcrumbSchema, FaqSchema, PERSON_ID } from "@/lib/structured-data";
 import { renderContent } from "@/lib/blog-render";
 import { articleFaqs, articleHeadings } from "@/lib/blog-seo";
 import { SITE_CONFIG } from "@/lib/constants";
+import { fitTitle } from "@/lib/seo";
 import { ReadingProgress } from "@/components/blog/reading-progress";
 import { ShareButtons } from "@/components/blog/share-buttons";
 import { LikeButton } from "@/components/blog/like-button";
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const articlePath = `/blog/${encodeURIComponent(slug)}`;
   const image = absoluteArticleImage(post.thumbnail);
   return {
-    title: post.title,
+    title: fitTitle(post.title),
     description: post.excerpt || post.title,
     alternates: { canonical: articlePath },
     keywords: post.tags,

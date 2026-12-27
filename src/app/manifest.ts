@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "أكاديمية أمين",
     short_name: "أمين",
-    description: "اتعلم المهارات اللي هتجيبلك فلوس في 2026 — بالعربي ومن الصفر للاحتراف.",
+    description: "اتعلم المهارات اللي هتجيبلك فلوس في 2027 — بالعربي ومن الصفر للاحتراف.",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -22,7 +22,7 @@ import { BRIEF_TYPE_LABELS, BRIEF_LEVEL_LABELS } from "@/lib/brief/constants";
 import { DeliveryChecklist } from "./delivery-checklist";
 import type { GeneratedBrief } from "@/lib/brief/engine";
 
-export function BriefDisplay({ brief }: { brief: GeneratedBrief }) {
+export function BriefDisplay({ brief, titleAs: Title = "h2" }: { brief: GeneratedBrief; titleAs?: "h1" | "h2" }) {
   const d = brief.details;
   return (
     <Card id="brief-printable" className="overflow-hidden">
@@ -38,7 +38,7 @@ export function BriefDisplay({ brief }: { brief: GeneratedBrief }) {
             <Badge className="bg-white/20 text-white hover:bg-white/30">AI</Badge>
           )}
         </div>
-        <h2 className="text-xl font-bold sm:text-2xl">{brief.title}</h2>
+        <Title className="text-xl font-bold sm:text-2xl">{brief.title}</Title>
       </div>
 
       <CardContent className="space-y-6 p-6">

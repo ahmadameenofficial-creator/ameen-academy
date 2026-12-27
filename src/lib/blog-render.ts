@@ -44,7 +44,8 @@ export function renderContent(content: string) {
       }
       if (trimmed.startsWith("# ")) {
         const text = applyInline(trimmed.slice(2));
-        return `${suffix}<h1 class="text-2xl md:text-3xl font-bold text-foreground mt-12 mb-6">${text}</h1>`;
+        // عنوان الصفحة هو الـH1 الوحيد
+        return `${suffix}<h2 class="text-2xl md:text-3xl font-bold text-foreground mt-12 mb-6">${text}</h2>`;
       }
 
       // Blockquote
