@@ -44,7 +44,7 @@ export const EMAIL_HEROES = [
   { url: `${ASSETS}/article.jpg`, label: "مقال" },
   { url: `${ASSETS}/brief.jpg`, label: "بريف" },
   { url: `${ASSETS}/library.jpg`, label: "المكتبة" },
-  { url: `${ASSETS}/book.jpg`, label: "كتاب هدية" },
+  { url: `${ASSETS}/book-red.jpg`, label: "كتاب هدية" },
 ];
 
 // Gmail مش بيحمّل خطوط من بره، فبعد خط الموقع بنرتّب أحسن خط عربي موجود على كل جهاز

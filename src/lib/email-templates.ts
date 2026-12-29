@@ -42,7 +42,7 @@ export const BUILT_IN_TEMPLATES: EmailTemplate[] = [
     name: "كتاب وكورس هدية",
     content: {
       design: "classic",
-      hero: `${site}/images/email/book.jpg`,
+      hero: `${site}/images/email/book-red.jpg`,
       protect: true,
       subject: "كتابك وصل: صمّم كالمحترفين من الموبايل",
       preview: "ومعاه كورس مجاني من 33 درس",
@@ -50,7 +50,7 @@ export const BUILT_IN_TEMPLATES: EmailTemplate[] = [
 
 شكراً لاشتراكك معايا. مع الرسالة دي هديتين:
 
-- كتاب "صمّم كالمحترفين من الموبايل": 149 صفحة عن تصميم إعلانات السوشيال
+- كتاب "صمّم كالمحترفين من الموبايل": 113 صفحة عن تصميم إعلانات السوشيال
 - كورس "مصمم يكسب": 33 درس من الصفر لأول عميل
 
 الكتاب مرفق مع الرسالة. ابدأ بيه، وبعدها افتح أول درس وطبّق اللي قريته على كانفا.
