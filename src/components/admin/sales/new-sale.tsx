@@ -227,7 +227,7 @@ export function NewSale({ start, sales, subs, all, bookReady, post, busyAct, act
 
       <fieldset hidden={known}>
         <legend className="mb-1.5 text-sm font-semibold">يتبعتله بالإيميل</legend>
-        <div className="flex flex-wrap gap-2"><Tick label="الكتاب" on={book} onChange={setBook} /><Tick label="الكورس المجاني" on={course} onChange={setCourse} /></div>
+        <div className="flex flex-wrap gap-2"><Tick label="الكتاب" on={book} onChange={setBook} /><Tick label="الكورس هدية" on={course} onChange={setCourse} /></div>
       </fieldset>
 
       <details hidden={known} className="rounded-2xl border border-border px-4 [&[open]]:pb-4">

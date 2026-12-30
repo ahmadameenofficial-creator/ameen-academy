@@ -168,7 +168,7 @@ export async function runSale(id: string) {
 
   await step(id, "course", async () => {
     const course = await findCourse();
-    if (!course) throw new StepError("مش لاقي الكورس المجاني في الموقع");
+    if (!course) throw new StepError("مش لاقي الكورس في الموقع");
     const user = await findUser(sale.email);
     if (!user) return { state: "waiting" as const };
     await enroll(user.id, course.id);
@@ -193,7 +193,7 @@ async function sendSaleEmail(id: string) {
   let content = sale.emailContent as unknown as CampaignContent | null;
   if (!content) {
     const course = sale.wantCourse ? await findCourse() : null;
-    if (sale.wantCourse && !course) throw new StepError("مش لاقي الكورس المجاني في الموقع");
+    if (sale.wantCourse && !course) throw new StepError("مش لاقي الكورس في الموقع");
     content = saleEmail({ email: sale.email, book: sale.wantBook, course, hasAccount: !!(await findUser(sale.email)) });
     await prisma.canvaSale.update({ where: { id }, data: { emailContent: content as object } });
   }

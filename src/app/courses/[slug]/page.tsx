@@ -460,8 +460,8 @@ export default async function CourseDetailsPage({ params }: Props) {
               )}
             </div>
             <Button variant="gradient" size="lg" asChild>
-              <Link href={session ? `/courses/${slug}/checkout` : "/login"}>
-                اشتري دلوقتي
+              <Link href={session ? `/courses/${slug}/checkout` : `/register?callbackUrl=/courses/${slug}/checkout`}>
+                اشترك أو ادخل بكود
               </Link>
             </Button>
           </div>

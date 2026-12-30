@@ -15,9 +15,9 @@ const reasons: Array<{
   Icon: TablerIcon;
 }> = [
   {
-    title: "ابدأ ببلاش",
+    title: "مجاني لفترة محدودة",
     description:
-      "خد الكورس المجاني كامل، شوف الأسلوب بنفسك، وإنت اللي تحكم.",
+      "ادخل الكورس كامل بالكود، شوف الأسلوب بنفسك، وإنت اللي تحكم.",
     Icon: IconHandStop,
   },
   {
@@ -35,7 +35,7 @@ const reasons: Array<{
   {
     title: "وصول مدى الحياة",
     description:
-      "الدروس تفضل معاك على طول، وأي إضافة جديدة تاخدها ببلاش.",
+      "الدروس تفضل معاك على طول، وأي إضافة جديدة تاخدها من غير فلوس زيادة.",
     Icon: IconInfinity,
   },
 ];
@@ -55,7 +55,7 @@ export function TestimonialsSection() {
           </h2>
           <p className="mt-4 text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
             إحنا لسه في بداية الطريق، ومش هنبيعلك أرقام مفبركة. بس إحنا واثقين في
-            اللي بنقدّمه — وعشان كده فتحنالك الكورس ببلاش.
+            اللي بنقدّمه — وعشان كده الكورس مجاني بالكود لفترة محدودة.
           </p>
         </div>
         </Reveal>

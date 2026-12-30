@@ -148,12 +148,12 @@ export default function AboutPage() {
             جاهز تبدأ؟
           </h2>
           <p className="text-muted-foreground mb-7 max-w-md mx-auto">
-            ابدأ بالكورس المجاني وجرّب الأسلوب بنفسك — وانت تقرر بعدها.
+            ابدأ بكورس التصميم، من الصفر لأول عميل.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button variant="gradient" size="xl" asChild className="w-full sm:w-auto">
               <Link href="/free">
-                ابدأ بالكورس المجاني
+                ابدأ الكورس
                 <IconArrowLeft className="h-5 w-5" />
               </Link>
             </Button>

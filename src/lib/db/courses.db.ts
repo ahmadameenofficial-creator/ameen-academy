@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { MAIN_COURSE_SLUG } from "@/lib/constants";
 import { PUBLIC_REVIEW } from "./ratings.db";
 
 export function findPublishedCourses() {
@@ -12,15 +13,14 @@ export function findPublishedCourses() {
   });
 }
 
-// الكورس المجاني (الـ lead magnet) — أحدث كورس منشور بسعر 0
-export function findPublishedFreeCourse() {
+export function findMainCourse() {
   return prisma.course.findFirst({
-    where: { isPublished: true, price: 0 },
-    orderBy: { publishedAt: "desc" },
+    where: { isPublished: true, slug: MAIN_COURSE_SLUG },
     select: {
       id: true,
       slug: true,
       title: true,
+      price: true,
       shortDescription: true,
       description: true,
       thumbnail: true,

@@ -47,6 +47,7 @@ export async function PUT(req: Request, context: RouteContext) {
 
     revalidatePath("/admin/courses");
     revalidatePath("/courses");
+    revalidatePath("/");
 
     // أول نشر للكورس — أهم إشعار في المنصة، بيوصل لكل المشتركين
     if (firstPublish) {

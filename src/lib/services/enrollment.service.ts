@@ -1,23 +1,47 @@
 import { enrollmentsDb, progressDb, coursesDb } from "@/lib/db";
-import { NotFoundError } from "@/lib/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { couponDiscount, couponProblem } from "@/lib/coupon";
+import { prisma } from "@/lib/prisma";
 
-// جلب الكورس المجاني (lead magnet) لو موجود
-export function getFreeCourse() {
-  return coursesDb.findPublishedFreeCourse();
+export function getMainCourse() {
+  return coursesDb.findMainCourse();
 }
 
 /**
- * اشتراك فوري في الكورس المجاني — من غير دفع ولا مراجعة أدمن.
- * بيتأكد إن الكورس فعلاً سعره 0 ومنشور. Idempotent.
+ * دخول فوري من غير دفع: الكورس سعره صفر، أو معاه كود بيغطي السعر كله.
+ * أي حاجة غير كده لازم تعدّي على صفحة الدفع. Idempotent.
  */
-export async function claimFreeCourse(userId: string) {
-  const course = await coursesDb.findPublishedFreeCourse();
-  if (!course) throw new NotFoundError("مفيش كورس مجاني متاح دلوقتي");
+export async function enrollWithoutPayment(userId: string, rawCode?: string, courseId?: string) {
+  const course = courseId
+    ? await prisma.course.findFirst({ where: { id: courseId, isPublished: true }, select: { id: true, slug: true, price: true } })
+    : await coursesDb.findMainCourse();
+  if (!course) throw new NotFoundError("الكورس مش متاح دلوقتي");
 
-  const existing = await enrollmentsDb.findEnrollment(userId, course.id);
-  if (!existing) {
-    await enrollmentsDb.createEnrollment(userId, course.id);
+  if (await enrollmentsDb.findEnrollment(userId, course.id)) return { slug: course.slug };
+  if (course.price === 0) {
+    await prisma.enrollment.createMany({ data: [{ userId, courseId: course.id }], skipDuplicates: true });
+    return { slug: course.slug };
   }
+
+  const code = rawCode?.toUpperCase().trim();
+  if (!code) throw new ValidationError("اكتب الكود الأول");
+
+  await prisma.$transaction(async (tx) => {
+    const coupon = await tx.coupon.findUnique({ where: { code } });
+    const problem = couponProblem(coupon, course);
+    if (!coupon || problem) throw new ValidationError(problem ?? "الكود مش صحيح");
+    if (couponDiscount(coupon, course.price) < course.price) {
+      throw new ValidationError("الكود ده خصم مش دخول مجاني، استخدمه في صفحة الدفع");
+    }
+    // ضغطتين ورا بعض = اشتراك واحد واستخدام واحد
+    const { count } = await tx.enrollment.createMany({ data: [{ userId, courseId: course.id }], skipDuplicates: true });
+    if (!count) return;
+    const used = await tx.coupon.updateMany({
+      where: { id: coupon.id, isActive: true, ...(coupon.maxUses ? { usedCount: { lt: coupon.maxUses } } : {}) },
+      data: { usedCount: { increment: 1 } },
+    });
+    if (!used.count) throw new ConflictError("الكود خلص");
+  });
   return { slug: course.slug };
 }
 

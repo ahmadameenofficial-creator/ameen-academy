@@ -30,6 +30,9 @@ export const PAYMENT_CONFIG = {
   ],
 } as const;
 
+/** كورس التصميم الأساسي. بنوصله بالاسم مش بالسعر، عشان تغيير السعر ميوقفش حاجة */
+export const MAIN_COURSE_SLUG = "free-design-roadmap-2026";
+
 export const FREE_COURSE = {
   // ميعاد نزول الكورس المجاني (عدّاد 30 يوم) — عدّلها وقت ما تحب
   launchDate: "2026-06-22T20:00:00+02:00",

@@ -52,7 +52,7 @@ export function AuthButtons({ mobile }: { mobile?: boolean }) {
       <Button asChild variant="gradient" size="sm">
         <Link href={ROUTES.register}>
           <IconUser className="size-4" />
-          ابدأ مجاناً
+          ابدأ دلوقتي
         </Link>
       </Button>
     </div>

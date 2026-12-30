@@ -34,7 +34,7 @@ export default async function DashboardPage() {
           <CardContent className="p-10 text-center">
             <IconBook className="h-14 w-14 text-muted-foreground/30 mx-auto mb-4" />
             <h2 className="text-lg font-semibold text-foreground">
-              لسه مبدأتش الكورس المجاني
+              لسه مبدأتش الكورس
             </h2>
             <p className="text-muted-foreground mt-2 mb-6">
               33 درس قصير، وأول درس دقيقة واحدة

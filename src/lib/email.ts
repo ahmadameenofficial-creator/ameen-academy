@@ -93,7 +93,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
   const { error } = await resend.emails.send({
     from,
     to: email,
-    subject: "حسابك جاهز، وأول درس دقيقة واحدة",
+    subject: "حسابك جاهز في أكاديمية أمين",
     html: `
       <div dir="rtl" style="font-family: 'IBM Plex Sans Arabic', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #faf9ff;">
         <div style="background: white; border-radius: 16px; padding: 40px 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
@@ -102,14 +102,14 @@ export async function sendWelcomeEmail(email: string, name: string) {
           </div>
           <h2 style="color: #1a1a2e; font-size: 20px; margin-bottom: 16px;">أهلا ${escapeHtml(name)}!</h2>
           <p style="color: #555; font-size: 16px; line-height: 1.8; margin-bottom: 16px;">
-            حسابك جاهز، والكورس المجاني مفتوح ليك: 33 درس قصير من الصفر لأول عميل.
+            حسابك جاهز. كورس التصميم 33 درس قصير من الصفر لأول عميل، ولو معاك كود تدخله مجانًا.
           </p>
           <p style="color: #555; font-size: 16px; line-height: 1.8; margin-bottom: 24px;">
             اتفرج على درس كل يوم، وبعد كل مجموعة طبّق على بريف وارفع شغلك.
           </p>
           <div style="text-align: center; margin: 32px 0;">
             <a href="${appUrl}/start" style="background: linear-gradient(135deg, #A002FF, #6D01B0); color: white; padding: 14px 40px; border-radius: 12px; text-decoration: none; font-size: 16px; font-weight: 600; display: inline-block;">
-              ابدأ أول درس
+              افتح الكورس
             </a>
           </div>
           <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />

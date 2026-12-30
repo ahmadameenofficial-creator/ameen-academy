@@ -12,17 +12,17 @@ const site = "https://ameen.academy";
 export const BUILT_IN_TEMPLATES: EmailTemplate[] = [
   {
     id: "free-course",
-    name: "الكورس المجاني",
+    name: "كورس التصميم",
     content: {
       design: "classic",
       hero: `${site}/images/email/course.jpg`,
-      subject: "33 درس تصميم ببلاش: من الصفر لأول عميل",
+      subject: "33 درس تصميم: من الصفر لأول عميل",
       preview: "أساسيات التصميم، أدوات الـAI، والتسعير. بالعربي وخطوة بخطوة.",
       body: `أهلاً بيك،
 
 كتير بيتعلموا برامج التصميم، وبعدها يقفوا عند نفس السؤال: إزاي حد يدفعلي مقابل شغلي؟
 
-عشان السؤال ده عملت كورس "مصمم يكسب". 33 درس قصير، مجاني بالكامل، وبيمشي معاك بالترتيب:
+عشان السؤال ده عملت كورس "مصمم يكسب". 33 درس قصير، وبيمشي معاك بالترتيب:
 
 - تفهم العميل وتفكر زي مصمم محترف
 - تتعلم أساسيات التصميم وطريقة الشغل الصح
@@ -45,7 +45,7 @@ export const BUILT_IN_TEMPLATES: EmailTemplate[] = [
       hero: `${site}/images/email/book-red.jpg`,
       protect: true,
       subject: "كتابك وصل: صمّم كالمحترفين من الموبايل",
-      preview: "ومعاه كورس مجاني من 33 درس",
+      preview: "ومعاه كورس هدية من 33 درس",
       body: `أهلاً بيك،
 
 شكراً لاشتراكك معايا. مع الرسالة دي هديتين:
@@ -59,7 +59,7 @@ export const BUILT_IN_TEMPLATES: EmailTemplate[] = [
 
 أحمد أمين
 مؤسس أكاديمية أمين`,
-      buttonText: "افتح الكورس المجاني",
+      buttonText: "افتح الكورس",
       buttonUrl: `${site}/courses/free-design-roadmap-2026`,
     },
   },

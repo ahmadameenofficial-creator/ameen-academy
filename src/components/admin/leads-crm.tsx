@@ -109,7 +109,7 @@ function toWhatsAppLink(phone: string, message?: string) {
 
 const FILTERS: { key: FilterType; label: string; icon: React.ElementType }[] = [
   { key: "all", label: "الكل", icon: IconUsers },
-  { key: "free-only", label: "كورس مجاني بس", icon: IconBook },
+  { key: "free-only", label: "في الكورس ومدفعش", icon: IconBook },
   { key: "paid", label: "مشترين", icon: IconCoin },
   { key: "no-course", label: "مسجّل بس", icon: IconUserCheck },
   { key: "strong-leads", label: "ليدز أقوياء", icon: IconPercentage },
@@ -219,7 +219,7 @@ export function LeadsCrm({
         <StatCard label="مسجّلين" value={stats.totalUsers} icon={IconUserCheck} color="text-brand-600" />
         <StatCard label="من فورم الاهتمام" value={stats.totalLeads} icon={IconSend} color="text-amber-600" />
         <StatCard label="عندهم واتساب" value={stats.usersWithPhone} icon={IconPhone} color="text-green-600" />
-        <StatCard label="كورس مجاني" value={stats.freeEnrollments} icon={IconBook} color="text-blue-600" />
+        <StatCard label="في الكورس" value={stats.freeEnrollments} icon={IconBook} color="text-blue-600" />
         <StatCard label="ليدز أقوياء" value={strongLeads} icon={IconPercentage} color="text-rose-600" />
         <StatCard label="مشترين" value={stats.paidEnrollments} icon={IconCoin} color="text-emerald-600" />
         <StatCard label="نسبة التحويل" value={`${stats.conversionRate}%`} icon={IconPercentage} color="text-brand-600" />

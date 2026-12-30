@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { MAIN_COURSE_SLUG } from "@/lib/constants";
 import { getAhmedReviews } from "@/lib/brief/ahmed-review";
 import { can, type AccessRole } from "@/lib/staff-roles";
 import { studentPhase, type Phase } from "@/lib/student-phase";
@@ -81,16 +82,15 @@ export interface StudentRow {
   totalLessons: number;
 }
 
-const freeCourse = () =>
+const mainCourse = () =>
   prisma.course.findFirst({
-    where: { price: 0, isPublished: true },
-    orderBy: { createdAt: "asc" },
+    where: { slug: MAIN_COURSE_SLUG },
     select: { id: true, _count: { select: { lessons: true } } },
   });
 
 /** الأرقام والإيميلات مبتطلعش من السيرفر أصلاً لو الدور مايسمحش */
 export async function getStudents(role: AccessRole): Promise<StudentRow[]> {
-  const course = await freeCourse();
+  const course = await mainCourse();
   const inCourse = { lesson: { courseId: course?.id ?? "" } };
   const [users, activity, completed, contacts] = await Promise.all([
     prisma.user.findMany({

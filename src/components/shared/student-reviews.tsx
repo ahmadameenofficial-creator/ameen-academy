@@ -14,7 +14,7 @@ export async function StudentReviews({ className = "" }: { className?: string })
 
   return (
     <section aria-labelledby="reviews-title" className={className}>
-      <h2 id="reviews-title" className="text-2xl font-extrabold text-foreground">طلبة خلّصوا الكورس المجاني</h2>
+      <h2 id="reviews-title" className="text-2xl font-extrabold text-foreground">طلبة خلّصوا الكورس</h2>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {reviews.map((r) => (
           <li key={r.id} className="rounded-2xl border border-border bg-card p-5">

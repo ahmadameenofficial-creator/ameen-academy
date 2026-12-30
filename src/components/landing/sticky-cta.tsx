@@ -39,7 +39,7 @@ export function StickyCta() {
         className="btn-shine gradient-brand flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold text-white shadow-lg shadow-brand-500/30 active:scale-[0.98] transition-transform"
       >
         <IconGift className="size-5" />
-        ابدأ بالكورس المجاني — ببلاش
+        ادخل الكورس مجانًا بالكود
       </Link>
     </div>
   );

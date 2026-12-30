@@ -17,7 +17,7 @@ export async function GET() {
   if (!(await requireAdminApi("email"))) return unauthorized();
   const [posts, courses, briefs] = await Promise.all([
     prisma.blogPost.findMany({ where: { isPublished: true }, orderBy: { publishedAt: "desc" }, take: 100, select: { slug: true, title: true, excerpt: true, thumbnail: true } }),
-    prisma.course.findMany({ where: { isPublished: true, price: 0 }, orderBy: { createdAt: "desc" }, select: { slug: true, title: true, shortDescription: true, thumbnail: true } }),
+    prisma.course.findMany({ where: { isPublished: true }, orderBy: { createdAt: "desc" }, select: { slug: true, title: true, shortDescription: true, thumbnail: true } }),
     prisma.brief.findMany({ where: { isPublished: true }, orderBy: { createdAt: "desc" }, take: 60, select: { slug: true, title: true, clientBusiness: true } }),
   ]);
   const groups: { label: string; items: EmailItem[] }[] = [

@@ -26,15 +26,15 @@ export function CtaSection() {
           <div className="relative mx-auto max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium backdrop-blur-md">
               <IconSparkles className="size-4" />
-              ابدأ ببلاش — زكاة علم
+              مجاني لفترة محدودة بكود
             </div>
 
             <h2 className="mt-6 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-              مستني إيه؟ ابدأ بالكورس المجاني دلوقتي
+              مستني إيه؟ ابدأ الكورس دلوقتي
             </h2>
 
             <p className="mt-5 text-balance text-base leading-relaxed opacity-90 sm:text-lg">
-              كراش كورس حقيقي بتاخده ببلاش بدون ولا جنيه. هيحطك على الطريق
+              كراش كورس حقيقي، بالكود تدخله من غير ولا جنيه. هيحطك على الطريق
               الصح وتفهم يعني إيه تصميم في 2027. خده دلوقتي وابدأ من النهاردة.
             </p>
 
@@ -45,14 +45,14 @@ export function CtaSection() {
                 className="btn-shine w-full bg-white text-brand-700 hover:bg-white/90 sm:w-auto"
               >
                 <Link href="/free">
-                  ابدأ دلوقتي ببلاش
+                  ادخل بالكود
                   <IconArrowLeft className="size-5" />
                 </Link>
               </Button>
             </div>
 
             <p className="mt-6 text-xs opacity-75">
-              مفيش رسوم خفية · الكورس المجاني هيفضل مجاني للأبد
+              33 درس وشهادة إتمام · من غير رسوم خفية
             </p>
           </div>
         </div>

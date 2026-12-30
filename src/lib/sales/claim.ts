@@ -1,10 +1,10 @@
 // ملف خفيف لوحده، عشان بيتحمّل مع كل تسجيل دخول
 import { prisma } from "@/lib/prisma";
+import { MAIN_COURSE_SLUG } from "@/lib/constants";
 import { ifReady } from "./setup";
 
-const COURSE_SLUG = "free-design-roadmap-2026";
 
-export const findCourse = () => prisma.course.findUnique({ where: { slug: COURSE_SLUG }, select: { id: true, slug: true, title: true } });
+export const findCourse = () => prisma.course.findUnique({ where: { slug: MAIN_COURSE_SLUG }, select: { id: true, slug: true, title: true } });
 
 export async function enroll(userId: string, courseId: string) {
   await prisma.enrollment.upsert({ where: { userId_courseId: { userId, courseId } }, create: { userId, courseId }, update: {} });

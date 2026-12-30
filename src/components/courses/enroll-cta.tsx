@@ -66,8 +66,8 @@ export function EnrollCta({
       className={fullWidth ? "w-full text-base" : "text-base"}
       asChild
     >
-      <Link href={isLoggedIn ? `/courses/${slug}/checkout` : "/login"}>
-        اشتري دلوقتي
+      <Link href={isLoggedIn ? `/courses/${slug}/checkout` : `/register?callbackUrl=/courses/${slug}/checkout`}>
+        اشترك أو ادخل بكود
       </Link>
     </Button>
   );

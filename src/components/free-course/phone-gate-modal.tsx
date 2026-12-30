@@ -67,7 +67,7 @@ export function PhoneGateModal({ open, onOpenChange, onSuccess, name }: PhoneGat
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <Button type="submit" variant="gradient" size="lg" disabled={loading} className="w-full">
-            {loading ? <IconLoader2 className="size-5 animate-spin" /> : "ابدأ الكورس ببلاش"}
+            {loading ? <IconLoader2 className="size-5 animate-spin" /> : "ابدأ الكورس"}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             مفيش سبام — بس عشان نقدر نوصلك ونساعدك.

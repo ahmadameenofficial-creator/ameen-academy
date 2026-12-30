@@ -18,7 +18,7 @@ export async function GET() {
 
   const content = `# Ameen Academy (أكاديمية أمين)
 
-> أكاديمية أمين منصة مصرية أونلاين بتعلّم تصميم الجرافيك بالعامية المصرية: كورس مجاني من 33 درس، وبريفات تدريب، ومقالات عن الفريلانس وأدوات الـAI.
+> أكاديمية أمين منصة مصرية أونلاين بتعلّم تصميم الجرافيك بالعامية المصرية: كورس من 33 درس، وبريفات تدريب، ومقالات عن الفريلانس وأدوات الـAI.
 
 ## About
 - **Founded:** 2026
@@ -29,7 +29,7 @@ export async function GET() {
 - **Target Audience:** Arabic-speaking learners, primarily in Egypt and the Arab world
 
 ## What We Offer
-- Free graphic design course: 33 short video lessons in 4 sections (mindset and clients, design basics, AI tools, pricing and first client). Free registration, completion certificate: https://ameen.academy/free
+- Graphic design course: 33 short video lessons in 4 sections (mindset and clients, design basics, AI tools, pricing and first client). Paid (current price on the course page), with free access by promo code for a limited time. Completion certificate: https://ameen.academy/free
 - Free Arabic design briefs for practice, with an example and solving steps:
   - Logo brief: https://ameen.academy/brief/logo
   - Social media brief: https://ameen.academy/brief/social-media

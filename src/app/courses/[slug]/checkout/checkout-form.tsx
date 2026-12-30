@@ -95,6 +95,18 @@ export function CheckoutForm({ course }: { course: CourseData }) {
     }
   }
 
+  async function handleFreeEntry() {
+    setSubmitting(true);
+    setError("");
+    try {
+      await apiPost(API.enrollments.free, { code: appliedCoupon?.code, courseId: course.id });
+      window.location.assign(`/dashboard/courses/${course.slug}`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "حصل مشكلة، جرّب تاني");
+      setSubmitting(false);
+    }
+  }
+
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
@@ -221,6 +233,19 @@ export function CheckoutForm({ course }: { course: CourseData }) {
           </CardContent>
         </Card>
 
+        {finalPrice === 0 ? (
+          <div className="space-y-3">
+            {error && (
+              <div role="alert" className="rounded-xl bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive text-center">
+                {error}
+              </div>
+            )}
+            <Button type="button" variant="gradient" size="lg" className="w-full" disabled={submitting} onClick={handleFreeEntry}>
+              {submitting ? <IconLoader2 className="h-5 w-5 animate-spin" /> : "ادخل الكورس مجانًا"}
+            </Button>
+          </div>
+        ) : (
+        <>
         {/* طريقة الدفع */}
         <Card>
           <CardContent className="p-5 space-y-4">
@@ -331,6 +356,8 @@ export function CheckoutForm({ course }: { course: CourseData }) {
             </form>
           </CardContent>
         </Card>
+        </>
+        )}
       </div>
     </div>
   );

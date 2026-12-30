@@ -23,7 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const base = label ? `مقالات ${label}` : "اتعلم جرافيك من الصفر | مدونة التصميم والذكاء الاصطناعي";
   return {
     title: cursor ? `${label ? base : "مدونة التصميم"} — مقالات أقدم` : base,
-    description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس مجاني من الصفر.",
+    description: "دليلك تتعلم تصميم جرافيك وتبدأ تشتغل: مقالات عملية بالعربي وكورس من الصفر.",
     alternates: { canonical: feedUrl(topic, cursor ?? undefined), types: { "application/rss+xml": "/blog/rss.xml" } },
     openGraph: {
       title: "مدونة أكاديمية أمين",
@@ -59,7 +59,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-5xl">اتعلم جرافيك واشتغل بيه</h1>
           <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-            مقالات عملية عن التصميم والشغل الحر وأدوات الـAI. ولو لسه بتبدأ، ابدأ من الكورس المجاني.
+            مقالات عملية عن التصميم والشغل الحر وأدوات الـAI. ولو لسه بتبدأ، ابدأ من كورس التصميم.
           </p>
         </header>
 

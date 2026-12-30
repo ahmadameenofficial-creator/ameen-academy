@@ -124,7 +124,7 @@ export async function BriefTopicPage({ topic }: { topic: BriefTopic }) {
             ))}
             <li><Link href="/brief/gallery" className="hover:underline">شوف أعمال الطلبة على البريفات</Link></li>
             <li>
-              <Link href="/free" className="inline-flex items-center gap-1 hover:underline">لسه بتبدأ؟ خد كورس التصميم المجاني <IconArrowLeft size={16} /></Link>
+              <Link href="/free" className="inline-flex items-center gap-1 hover:underline">لسه بتبدأ؟ خد كورس التصميم <IconArrowLeft size={16} /></Link>
             </li>
           </ul>
         </section>

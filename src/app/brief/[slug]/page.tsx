@@ -192,15 +192,15 @@ async function getRelatedBriefs(type: BriefType, createdAt: Date) {
 const CTA_BY_TYPE: Record<BriefType, { title: string; desc: string }> = {
   LOGO: {
     title: "عايز تتعلّم تصمّم لوجو زي المحترفين؟",
-    desc: "اتعلّم أصول تصميم الشعارات، التسعير، والتعامل مع العميل في كورس أكاديمية أمين المجاني.",
+    desc: "اتعلّم أصول تصميم الشعارات، التسعير، والتعامل مع العميل في كورس أكاديمية أمين.",
   },
   SOCIAL_POST: {
     title: "عايز محتوى السوشيال بتاعك يبيع فعلاً؟",
-    desc: "اتعلّم الكتابة الإعلانية والتصميم اللي بيوقف الـ scroll في كورس أكاديمية أمين المجاني.",
+    desc: "اتعلّم الكتابة الإعلانية والتصميم اللي بيوقف الـ scroll في كورس أكاديمية أمين.",
   },
   BRAND_IDENTITY: {
     title: "عايز تبني هويات بصرية كاملة وتتقاضى عليها صح؟",
-    desc: "اتعلّم بناء الهوية من الاستراتيجية للتنفيذ والتسعير في كورس أكاديمية أمين المجاني.",
+    desc: "اتعلّم بناء الهوية من الاستراتيجية للتنفيذ والتسعير في كورس أكاديمية أمين.",
   },
 };
 
@@ -220,7 +220,7 @@ function AcademyCta({ type }: { type: BriefType }) {
           href="/free"
           className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-brand-700 transition-colors hover:bg-white/90"
         >
-          ابدأ الكورس المجاني
+          ابدأ الكورس
           <IconArrowLeft size={18} />
         </Link>
       </div>

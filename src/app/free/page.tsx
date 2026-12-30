@@ -14,16 +14,18 @@ import { enrollmentService } from "@/lib/services";
 import { enrollmentsDb, usersDb } from "@/lib/db";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { Button } from "@/components/ui/button";
 import { FaqSchema } from "@/lib/structured-data";
-import { ClaimFreeButton } from "./claim-button";
+import { formatPrice } from "@/lib/format";
+import { PromoForm } from "./promo-form";
 import { FadeIn, StaggerContainer, StaggerItem, FloatOnHover } from "./_components/fade-in";
 import { FloatingOrbs, PulseDot } from "./_components/floating-orbs";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/free" },
-  title: "كورس جرافيك مجاني من الصفر لأول شغلانة",
+  title: "كورس جرافيك من الصفر لأول شغلانة",
   description:
-    "كورس تصميم جرافيك مجاني بالعامية: 33 درس قصير في 3 ساعات، من الأساسيات لأدوات الـAI والتسعير وأول عميل، ومعاه شهادة وبريفات تتدرّب عليها.",
+    "كورس تصميم جرافيك بالعامية: 33 درس قصير في 3 ساعات، من الأساسيات لأدوات الـAI والتسعير وأول عميل، ومعاه شهادة وبريفات تتدرّب عليها.",
 };
 
 const outcomes = [
@@ -46,16 +48,16 @@ const outcomes = [
 ];
 
 const faqs = [
-  { q: "الكورس مجاني فعلاً ولا فيه دفع بعدين؟", a: "مجاني بالكامل. الـ33 درس والشهادة من غير أي دفع ومن غير كارت بنك." },
+  { q: "أدخل الكورس مجانًا إزاي؟", a: "لفترة محدودة تقدر تدخله بكود. اكتب الكود في الصفحة دي، والـ33 درس والشهادة يتفتحوا ليك من غير أي دفع. ولو معاكش كود، تقدر تشترك بسعر الكورس." },
   { q: "محتاج خبرة أو برامج معينة؟", a: "لأ. الكورس بيبدأ من الصفر، وجزء كبير من التطبيق على أدوات ليها نسخة مجانية زي Canva." },
   { q: "الكورس مدته قد إيه؟", a: "حوالي 3 ساعات متقسمة على 33 درس قصير في 4 مجموعات. تقدر تخلصه في أسبوع بنص ساعة في اليوم." },
   { q: "هاخد شهادة؟", a: "أيوه. لما تتفرج على كل الدروس بتاخد شهادة إتمام باسمك." },
   { q: "هعرف أشتغل بعده؟", a: "هتعرف الأساسيات وإزاي تسعّر وتوصل لأول عميل. الشغل نفسه محتاج تمرين وبورتفوليو، وعشان كده بعد كل مجموعة فيه بريف تطبّق عليه." },
 ];
 
-export default async function FreeCoursePage() {
-  const session = await auth();
-  const course = await enrollmentService.getFreeCourse();
+export default async function FreeCoursePage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
+  const [session, course, { code }] = await Promise.all([auth(), enrollmentService.getMainCourse(), searchParams]);
+  const initialCode = typeof code === "string" ? code.slice(0, 30).toUpperCase() : "";
 
   const alreadyEnrolled =
     session?.user && course
@@ -85,7 +87,7 @@ export default async function FreeCoursePage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50/80 backdrop-blur-sm px-4 py-1.5 text-xs md:text-sm font-medium text-brand-700">
                 <IconGift className="size-3.5 md:size-4" />
-                زكاة علم — مجاني للأبد
+                مجاني لفترة محدودة بكود
               </div>
             </div>
 
@@ -98,7 +100,7 @@ export default async function FreeCoursePage() {
 
             <div>
               <p className="mt-2 text-2xl sm:text-3xl md:text-4xl font-bold text-gradient-brand leading-[1.45] pb-1">
-                خريطة طريق 2027 — ببلاش
+                خريطة طريق 2027
               </p>
             </div>
 
@@ -110,34 +112,24 @@ export default async function FreeCoursePage() {
               </p>
             </div>
 
-            {/* Price contrast */}
-            <div>
-              <div className="mt-7 flex items-center justify-center gap-3">
-                <span className="text-3xl md:text-4xl font-black text-foreground">
-                  0 جنيه
-                </span>
-              </div>
-            </div>
-
-            {/* Available badge */}
-            <div>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 backdrop-blur-sm px-3.5 py-1.5 text-xs md:text-sm font-medium text-emerald-700">
-                <PulseDot color="emerald" />
-                متاح دلوقتي
-              </div>
-            </div>
+            {course && (
+              <p className="mt-7 text-xl md:text-2xl font-black text-foreground">
+                سعره {formatPrice(course.price)}، وبالكود مجاني
+              </p>
+            )}
 
             {/* PRIMARY CTA */}
             {course && (
-              <div>
-                <div className="mt-8">
-                  <ClaimFreeButton
-                    isLoggedIn={Boolean(session?.user)}
-                    alreadyEnrolled={alreadyEnrolled}
-                    hasPhone={hasPhone}
-                    userName={userName}
-                  />
-                </div>
+              <div id="code" className="mt-8 scroll-mt-28">
+                <PromoForm
+                  isLoggedIn={Boolean(session?.user)}
+                  alreadyEnrolled={alreadyEnrolled}
+                  hasPhone={hasPhone}
+                  userName={userName}
+                  initialCode={initialCode}
+                  priceText={formatPrice(course.price)}
+                  checkoutUrl={`/courses/${course.slug}/checkout`}
+                />
               </div>
             )}
           </div>
@@ -199,7 +191,7 @@ export default async function FreeCoursePage() {
                     <div className="flex-1 min-w-0">
                       <div className="inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-widest text-brand-700">
                         <PulseDot color="brand" />
-                        بونص مجاني
+                        بونص
                       </div>
 
                       <h3 className="text-base md:text-lg font-bold text-foreground leading-snug mb-2">
@@ -243,12 +235,9 @@ export default async function FreeCoursePage() {
                 <p className="text-base md:text-lg text-muted-foreground mb-5">
                   جاهز تبدأ؟
                 </p>
-                <ClaimFreeButton
-                  isLoggedIn={Boolean(session?.user)}
-                  alreadyEnrolled={alreadyEnrolled}
-                  hasPhone={hasPhone}
-                  userName={userName}
-                />
+                <Button asChild variant="gradient" size="xl" className="w-full sm:w-auto">
+                  {alreadyEnrolled ? <a href="/start">كمّل الكورس</a> : <a href="#code">ادخل بالكود</a>}
+                </Button>
               </FadeIn>
             </div>
           </section>

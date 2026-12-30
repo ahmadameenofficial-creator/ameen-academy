@@ -6,7 +6,7 @@ import { enrollmentService } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
-/** باب واحد للكورس المجاني: يشترك لو مش مشترك، ويفتح أول درس لسه مخلصهوش */
+/** باب واحد للكورس: المشترك بيفتح أول درس لسه مخلصهوش، وغيره بيروح لصفحة الكود */
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) redirect("/register?callbackUrl=/start");
@@ -14,15 +14,15 @@ export async function GET() {
 
   const user = await usersDb.findUserById(userId);
   if (!user) redirect("/login");
-  const course = await enrollmentService.getFreeCourse();
+  const course = await enrollmentService.getMainCourse();
   if (!course) redirect("/courses");
 
   const enrolled = await prisma.enrollment.count({ where: { userId, courseId: course.id } });
   if (!enrolled) {
     // اللي داخل بجوجل من غير رقم واتساب، صفحة /free بتاخد رقمه الأول.
     // المشترك بيعدّي من غير رقم، وإلا هيفضل يلف بين الصفحتين
-    if (!user.phone) redirect("/free");
-    await enrollmentService.claimFreeCourse(userId);
+    if (course.price > 0 || !user.phone) redirect("/free");
+    await enrollmentService.enrollWithoutPayment(userId);
   }
 
   const next = await prisma.lesson.findFirst({

@@ -92,7 +92,7 @@ export function FreeEnrollButton({
         {loading ? (
           <IconLoader2 className="size-5 animate-spin" />
         ) : (
-          "ابدأ ببلاش"
+          "ابدأ الكورس"
         )}
       </Button>
 

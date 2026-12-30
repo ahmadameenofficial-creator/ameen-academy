@@ -61,7 +61,7 @@ export function FeaturesSection() {
             <span className="text-gradient-brand">تكسب فلوس بجد</span>
           </h2>
           <p className="mt-4 text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
-            مش بنبيعلك كلام. بنديك خريطة طريق تبدأ بيها من الكراش كورس المجاني،
+            مش بنبيعلك كلام. بنديك خريطة طريق تبدأ بيها من الكراش كورس،
             وتمشي معانا خطوة بخطوة لحد ما تشتغل وتكسب.
           </p>
         </div>

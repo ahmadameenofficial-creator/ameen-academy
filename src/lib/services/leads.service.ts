@@ -1,3 +1,4 @@
+import { MAIN_COURSE_SLUG } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 
 export type LeadType = "all" | "free-only" | "paid" | "no-course" | "leads-form";
@@ -48,7 +49,7 @@ function tierFromProgress(inFreeCourse: boolean, progress: number): LeadTier {
 export async function getCrmContacts(): Promise<CrmContact[]> {
   // الكورس المجاني (lead magnet) — عشان نحسب تقدّم كل واحد فيه بدقة
   const freeCourse = await prisma.course.findFirst({
-    where: { price: 0, isPublished: true },
+    where: { slug: MAIN_COURSE_SLUG },
     select: { id: true, _count: { select: { lessons: true } } },
   });
   const freeCourseId = freeCourse?.id ?? null;
@@ -96,7 +97,8 @@ export async function getCrmContacts(): Promise<CrmContact[]> {
   // المستخدمين المسجلين
   const userContacts: CrmContact[] = users.map((u) => {
     const totalPaid = paidMap.get(u.id) ?? 0;
-    const hasPaid = u.enrollments.some((e) => e.course.price > 0);
+    // اللي دخل بكود أو هدية مدفعش، فالسعر لوحده مش دليل
+    const hasPaid = totalPaid > 0;
     const hasFreeOnly = u.enrollments.length > 0 && !hasPaid;
 
     // تقدّم الكورس المجاني بدقة (دروس مكتملة ÷ إجمالي دروس الكورس المجاني)
@@ -116,7 +118,7 @@ export async function getCrmContacts(): Promise<CrmContact[]> {
       name: u.name || "بدون اسم",
       email: u.email,
       phone: u.phone,
-      source: hasPaid ? "مشتري" : u.enrollments.length > 0 ? "كورس مجاني" : "مسجّل بس",
+      source: hasPaid ? "مشتري" : u.enrollments.length > 0 ? "في الكورس" : "مسجّل بس",
       createdAt: u.createdAt,
       lastLoginAt: u.lastLoginAt,
       enrolledCourses: u.enrollments.map((e) => ({
@@ -175,11 +177,9 @@ export async function getCrmStats() {
       prisma.lead.count(),
       prisma.user.count({ where: { role: "STUDENT", phone: { not: null } } }),
       prisma.enrollment.count({
-        where: { course: { price: 0 } },
+        where: { course: { slug: MAIN_COURSE_SLUG } },
       }),
-      prisma.enrollment.count({
-        where: { course: { price: { gt: 0 } } },
-      }),
+      prisma.payment.count({ where: { status: "PAID", amount: { gt: 0 } } }),
     ]);
 
   return {

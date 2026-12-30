@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { MAIN_COURSE_SLUG } from "@/lib/constants";
 import { generateCertificatePDF } from "@/lib/certificate";
 
 interface RouteContext {
@@ -13,7 +14,7 @@ export async function GET(_req: Request, context: RouteContext) {
     where: { certificateCode: code },
     include: {
       user: { select: { name: true, certificateName: true } },
-      course: { select: { title: true, price: true } },
+      course: { select: { title: true, price: true, slug: true } },
     },
   });
 
@@ -25,7 +26,8 @@ export async function GET(_req: Request, context: RouteContext) {
     studentName: certificate.user.certificateName || certificate.user.name || "Student",
     certificateCode: certificate.certificateCode,
     issuedAt: certificate.issuedAt,
-    isPaid: certificate.course.price > 0,
+    // قالب المدفوع مكتوب عليه اسم ورشة تانية، فالكورس الأساسي بيفضل على قالبه
+    isPaid: certificate.course.price > 0 && certificate.course.slug !== MAIN_COURSE_SLUG,
   });
 
   return new NextResponse(Buffer.from(pdfBytes), {

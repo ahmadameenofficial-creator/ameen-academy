@@ -79,6 +79,8 @@ export async function POST(req: Request) {
       }
 
       const finalAmount = course.price - discount;
+      // مفيش حاجة تتحوّل، فالدخول فوري من /api/enrollments/free
+      if (finalAmount <= 0) throw new Error("NOTHING_TO_PAY");
 
       return tx.payment.create({
         data: {
@@ -99,6 +101,9 @@ export async function POST(req: Request) {
     if (error instanceof Error) {
       if (error.message === "ENROLLED") {
         return NextResponse.json({ error: "انت مشترك في الكورس ده بالفعل" }, { status: 409 });
+      }
+      if (error.message === "NOTHING_TO_PAY") {
+        return NextResponse.json({ error: "الكورس مفتوح ليك من غير دفع. حدّث الصفحة وادخل بالكود" }, { status: 400 });
       }
       if (error.message === "PENDING_EXISTS") {
         return NextResponse.json({ error: "عندك طلب دفع قيد المراجعة بالفعل" }, { status: 409 });

@@ -28,7 +28,7 @@ export function HeroSection() {
             {/* Badge */}
             <div className="inline-flex animate-fade-in items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm font-medium text-brand-700">
               <IconSparkles className="size-4" />
-              <span>كورس 2027 المجاني متاح دلوقتي</span>
+              <span>كورس 2027 مجاني لفترة محدودة بكود</span>
             </div>
 
             {/* Heading */}
@@ -43,7 +43,7 @@ export function HeroSection() {
               className="mt-6 max-w-xl animate-fade-up text-balance text-lg leading-relaxed text-muted-foreground mx-auto lg:mx-0"
               style={{ animationDelay: "0.1s" }}
             >
-              كورس عملي ببلاش في التصميم بأدوات الذكاء الاصطناعي — من الصفر لأول عميل. اتعلّم، اشتغل، وابني دخل حقيقي.
+              كورس عملي في التصميم بأدوات الذكاء الاصطناعي — من الصفر لأول عميل. اتعلّم، اشتغل، وابني دخل حقيقي.
             </p>
 
             {/* Skills pills */}
@@ -78,7 +78,7 @@ export function HeroSection() {
               >
                 <Link href="/free">
                   <IconGift className="size-5" />
-                  ابدأ بالكورس المجاني
+                  ادخل مجانًا بالكود
                 </Link>
               </Button>
             </div>
@@ -90,7 +90,7 @@ export function HeroSection() {
             >
               <div className="flex items-center gap-2">
                 <IconGift className="size-5 text-brand-500" />
-                <span>كورس مجاني تبدأ بيه</span>
+                <span>مجاني لفترة محدودة</span>
               </div>
               <div className="flex items-center gap-2">
                 <IconBrush className="size-5 text-brand-500" />
@@ -140,8 +140,8 @@ export function HeroSection() {
                   <IconGift className="h-4 w-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground">كورس مجاني</p>
-                  <p className="text-[10px] text-muted-foreground">ابدأ من غير جنيه</p>
+                  <p className="text-xs font-bold text-foreground">مجاني بكود</p>
+                  <p className="text-[10px] text-muted-foreground">لفترة محدودة</p>
                 </div>
               </div>
             </Tilt3D>
